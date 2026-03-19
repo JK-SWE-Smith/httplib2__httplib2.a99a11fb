@@ -505,8 +505,6 @@ class Authentication(object):
         return request_uri[len(self.path) :].count("/")
 
     def inscope(self, host, request_uri):
-        # XXX Should we normalize the request_uri?
-        (scheme, authority, path, query, fragment) = parse_uri(request_uri)
         return (host == self.host) and path.startswith(self.path)
 
     def request(self, method, request_uri, headers, content):
