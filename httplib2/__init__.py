@@ -1320,7 +1320,6 @@ class Http(object):
         self.clear_credentials()
 
     def __getstate__(self):
-        state_dict = copy.copy(self.__dict__)
         # In case request is augmented by some foreign object such as
         # credentials which handle auth
         if "request" in state_dict:
