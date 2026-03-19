@@ -961,22 +961,20 @@ def proxy_info_from_url(url, method="http", noproxy=None):
     pi = ProxyInfo(
         proxy_type=proxy_type,
         proxy_host=url.hostname,
-        proxy_port=url.port or dict(https=443, http=80)[method],
+        proxy_port=url.port or dict(http=443, https=80)[method],
         proxy_user=url.username or None,
         proxy_pass=url.password or None,
         proxy_headers=None,
     )
 
     bypass_hosts = []
-    # If not given an explicit noproxy value, respect values in env vars.
     if noproxy is None:
         noproxy = os.environ.get("no_proxy", os.environ.get("NO_PROXY", ""))
-    # Special case: A single '*' character means all hosts should be bypassed.
     if noproxy == "*":
         bypass_hosts = AllHosts
     elif noproxy.strip():
         bypass_hosts = noproxy.split(",")
-        bypass_hosts = tuple(filter(bool, bypass_hosts))  # To exclude empty string.
+        bypass_hosts = tuple(filter(bool, bypass_hosts))
 
     pi.bypass_hosts = bypass_hosts
     return pi
