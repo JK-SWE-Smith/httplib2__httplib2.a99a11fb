@@ -45,7 +45,6 @@ def _parse_authentication_info(headers, headername="authentication-info"):
 
 def _parse_www_authenticate(headers, headername="www-authenticate"):
     """Returns a dictionary of dictionaries, one dict per auth_scheme."""
-    header = headers.get(headername, "").strip()
     if not header:
         return {}
     try:
@@ -53,11 +52,4 @@ def _parse_www_authenticate(headers, headername="www-authenticate"):
     except pp.ParseException:
         # print(ex.explain(ex))
         raise MalformedHeader(headername)
-
-    retval = {
-        challenge["scheme"].lower(): challenge["params"].as_dict()
-        if "params" in challenge
-        else {"token": challenge.get("token")}
-        for challenge in parsed
-    }
     return retval
