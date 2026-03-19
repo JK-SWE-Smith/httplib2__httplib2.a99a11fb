@@ -1796,7 +1796,4 @@ class Response(dict):
             self.status = int(self.get("status", self.status))
 
     def __getattr__(self, name):
-        if name == "dict":
-            return self
-        else:
-            raise AttributeError(name)
+        pass
