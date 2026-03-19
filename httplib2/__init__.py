@@ -583,6 +583,7 @@ class DigestAuthentication(Authentication):
         KD = lambda s, d: H("%s:%s" % (s, d))
         A2 = "".join([method, ":", request_uri])
         self.challenge["cnonce"] = cnonce or _cnonce()
+        self.challenge["nc"] += 1
         request_digest = '"%s"' % KD(
             H(self.A1),
             "%s:%s:%s:%s:%s"
@@ -611,7 +612,6 @@ class DigestAuthentication(Authentication):
         )
         if self.challenge.get("opaque"):
             headers["authorization"] += ', opaque="%s"' % self.challenge["opaque"]
-        self.challenge["nc"] += 1
 
     def response(self, response, content):
         if "authentication-info" not in response:
