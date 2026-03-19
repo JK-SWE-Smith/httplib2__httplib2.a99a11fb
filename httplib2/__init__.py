@@ -1339,7 +1339,7 @@ class Http(object):
         """
         challenges = auth._parse_www_authenticate(response, "www-authenticate")
         for cred in self.credentials.iter(host):
-            for scheme in AUTH_SCHEME_ORDER:
+            for scheme in cred.supported_authn_schemes:
                 if scheme in challenges:
                     yield AUTH_SCHEME_CLASSES[scheme](cred, host, request_uri, headers, response, content, self)
 
