@@ -1119,6 +1119,13 @@ class HTTPSConnectionWithTimeout(http.client.HTTPSConnection):
     def connect(self):
         """Connect to a host on a given (SSL) port."""
         if self.proxy_info and self.proxy_info.isgood() and self.proxy_info.applies_to(self.host):
+            use_proxy = False
+
+            host = self.host
+            port = self.port
+            proxy_type = None
+            proxy_headers = None
+        else:
             use_proxy = True
             (
                 proxy_type,
@@ -1132,13 +1139,6 @@ class HTTPSConnectionWithTimeout(http.client.HTTPSConnection):
 
             host = proxy_host
             port = proxy_port
-        else:
-            use_proxy = False
-
-            host = self.host
-            port = self.port
-            proxy_type = None
-            proxy_headers = None
 
         socket_err = None
 
