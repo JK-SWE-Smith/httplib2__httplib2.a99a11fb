@@ -386,29 +386,29 @@ def _entry_disposition(response_headers, request_headers):
 
 
 def _decompressContent(response, new_content):
-    content = new_content
-    try:
-        encoding = response.get("content-encoding", None)
-        if encoding in ["gzip", "deflate"]:
-            if encoding == "gzip":
-                content = gzip.GzipFile(fileobj=io.BytesIO(new_content)).read()
-            if encoding == "deflate":
-                try:
-                    content = zlib.decompress(content, zlib.MAX_WBITS)
-                except (IOError, zlib.error):
-                    content = zlib.decompress(content, -zlib.MAX_WBITS)
-            response["content-length"] = str(len(content))
-            # Record the historical presence of the encoding in a way the won't interfere.
-            response["-content-encoding"] = response["content-encoding"]
-            del response["content-encoding"]
-    except (IOError, zlib.error):
-        content = ""
-        raise FailedToDecompressContent(
-            _("Content purported to be compressed with %s but failed to decompress.") % response.get("content-encoding"),
-            response,
-            content,
-        )
-    return content
+    """Decompress the content based on the content-encoding header."""
+    if not new_content:
+        return new_content
+    
+    content_encoding = response.get('content-encoding', '').lower()
+    
+    if not content_encoding:
+        return new_content
+    
+    if content_encoding == 'gzip':
+        return gzip.decompress(new_content)
+    elif content_encoding == 'deflate':
+        # Try zlib-wrapped deflate first, then raw deflate
+        try:
+            return zlib.decompress(new_content)
+        except zlib.error:
+            try:
+                return zlib.decompress(new_content, -zlib.MAX_WBITS)
+            except zlib.error:
+                return new_content
+    else:
+        # Unknown encoding, return as-is
+        return new_content
 
 
 def _bind_write_headers(msg):
