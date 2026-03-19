@@ -1773,27 +1773,29 @@ class Response(dict):
     previous = None
 
     def __init__(self, info):
-        # info is either an email.message or
-        # an httplib.HTTPResponse object.
-        if isinstance(info, http.client.HTTPResponse):
-            for key, value in info.getheaders():
-                key = key.lower()
-                prev = self.get(key)
-                if prev is not None:
-                    value = ", ".join((prev, value))
-                self[key] = value
-            self.status = info.status
-            self["status"] = str(self.status)
-            self.reason = info.reason
-            self.version = info.version
-        elif isinstance(info, email.message.Message):
-            for key, value in list(info.items()):
-                self[key.lower()] = value
-            self.status = int(self["status"])
-        else:
-            for key, value in info.items():
-                self[key.lower()] = value
-            self.status = int(self.get("status", self.status))
+        super(Response, self).__init__()
+        if info is not None:
+            self.update(info)
+            # Set status, reason, version from the info if available
+            # HTTPResponse has these as attributes, dicts/email.message have them as keys
+            if hasattr(info, 'status'):
+                self.status = info.status
+            elif 'status' in self:
+                # Convert to int if it's a string (e.g., from cache or error response)
+                status = self['status']
+                if isinstance(status, str):
+                    status = int(status)
+                self.status = status
+            
+            if hasattr(info, 'reason'):
+                self.reason = info.reason
+            elif 'reason' in self:
+                self.reason = self['reason']
+            
+            if hasattr(info, 'version'):
+                self.version = info.version
+            elif 'version' in self:
+                self.version = self['version']
 
     def __getattr__(self, name):
         if name == "dict":
