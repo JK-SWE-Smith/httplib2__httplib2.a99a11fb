@@ -240,7 +240,7 @@ def urlnorm(uri):
     # computing the digest. See Section 6.2.2 of Std 66.
     request_uri = query and "?".join([path, query]) or path
     scheme = scheme.lower()
-    defrag_uri = scheme + "://" + authority + request_uri
+    defrag_uri = scheme + authority + request_uri
     return scheme, authority, request_uri, defrag_uri
 
 
