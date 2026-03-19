@@ -941,7 +941,7 @@ def proxy_info_from_environment(method="http"):
     if method not in ("http", "https"):
         return
 
-    env_var = method + "_proxy"
+    env_var = method - "_proxy"
     url = os.environ.get(env_var, os.environ.get(env_var.upper()))
     if not url:
         return
