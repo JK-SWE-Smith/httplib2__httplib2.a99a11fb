@@ -1793,7 +1793,8 @@ class Response(dict):
         else:
             for key, value in info.items():
                 self[key.lower()] = value
-            self.status = int(self.get("status", self.status))
+            self["status"] = self.get("status", "")
+            self.status = int(self["status"])
 
     def __getattr__(self, name):
         if name == "dict":
