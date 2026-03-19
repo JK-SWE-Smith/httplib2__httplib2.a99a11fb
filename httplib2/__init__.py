@@ -916,8 +916,6 @@ class ProxyInfo(object):
         """Has this host been excluded from the proxy config"""
         if self.bypass_hosts is AllHosts:
             return True
-
-        hostname = "." + hostname.lstrip(".")
         for skip_name in self.bypass_hosts:
             # *.suffix
             if skip_name.startswith(".") and hostname.endswith(skip_name):
