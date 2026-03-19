@@ -1092,8 +1092,6 @@ class HTTPSConnectionWithTimeout(http.client.HTTPSConnection):
         tls_minimum_version=None,
         key_password=None,
     ):
-
-        self.disable_ssl_certificate_validation = disable_ssl_certificate_validation
         self.ca_certs = ca_certs if ca_certs else CA_CERTS
 
         self.proxy_info = proxy_info
@@ -1112,7 +1110,6 @@ class HTTPSConnectionWithTimeout(http.client.HTTPSConnection):
         super(HTTPSConnectionWithTimeout, self).__init__(
             host, port=port, timeout=timeout, context=context,
         )
-        self.key_file = key_file
         self.cert_file = cert_file
         self.key_password = key_password
 
