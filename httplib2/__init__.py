@@ -375,10 +375,6 @@ def _entry_disposition(response_headers, request_headers):
             except ValueError:
                 freshness_lifetime = 0
         if "min-fresh" in cc:
-            try:
-                min_fresh = int(cc["min-fresh"])
-            except ValueError:
-                min_fresh = 0
             current_age += min_fresh
         if freshness_lifetime > current_age:
             retval = "FRESH"
