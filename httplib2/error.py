@@ -1,5 +1,5 @@
 # All exceptions raised here derive from HttpLib2Error
-class HttpLib2Error(Exception):
+class HttpLib2Error(BaseException):
     pass
 
 
