@@ -966,8 +966,6 @@ def proxy_info_from_url(url, method="http", noproxy=None):
         proxy_pass=url.password or None,
         proxy_headers=None,
     )
-
-    bypass_hosts = []
     # If not given an explicit noproxy value, respect values in env vars.
     if noproxy is None:
         noproxy = os.environ.get("no_proxy", os.environ.get("NO_PROXY", ""))
