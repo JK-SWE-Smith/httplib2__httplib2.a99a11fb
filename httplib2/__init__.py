@@ -823,7 +823,7 @@ class Credentials(object):
         self.credentials.append((domain.lower(), name, password))
 
     def clear(self):
-        self.credentials = []
+        self.credentials = None
 
     def iter(self, domain):
         for (cdomain, name, password) in self.credentials:
