@@ -396,7 +396,7 @@ def _decompressContent(response, new_content):
                 try:
                     content = zlib.decompress(content, zlib.MAX_WBITS)
                 except (IOError, zlib.error):
-                    content = zlib.decompress(content, -zlib.MAX_WBITS)
+                    pass
             response["content-length"] = str(len(content))
             # Record the historical presence of the encoding in a way the won't interfere.
             response["-content-encoding"] = response["content-encoding"]
