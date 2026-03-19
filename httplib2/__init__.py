@@ -229,19 +229,47 @@ def parse_uri(uri):
 
 
 def urlnorm(uri):
+    """Normalize a URI according to RFC 3986"""
     (scheme, authority, path, query, fragment) = parse_uri(uri)
-    if not scheme or not authority:
-        raise RelativeURIError("Only absolute URIs are allowed. uri = %s" % uri)
-    authority = authority.lower()
-    scheme = scheme.lower()
-    if not path:
-        path = "/"
-    # Could do syntax based normalization of the URI before
-    # computing the digest. See Section 6.2.2 of Std 66.
-    request_uri = query and "?".join([path, query]) or path
-    scheme = scheme.lower()
-    defrag_uri = scheme + "://" + authority + request_uri
-    return scheme, authority, request_uri, defrag_uri
+    
+    # Normalize scheme to lowercase (remove trailing colon)
+    if scheme:
+        scheme = scheme.rstrip(':').lower()
+    
+    # Normalize authority to lowercase
+    if authority is not None:
+        authority = authority.lower()
+        
+        # Remove default ports (only if we know the scheme)
+        if scheme and ':' in authority:
+            host, port = authority.rsplit(':', 1)
+            if port.isdigit():
+                if (scheme == 'http' and port == '80') or (scheme == 'https' and port == '443'):
+                    authority = host
+    
+    # If there's an authority, the path must start with / (or be empty)
+    if authority and path and not path.startswith('/'):
+        path = '/' + path
+    elif authority and not path:
+        path = '/'
+    
+    # Reconstruct request_uri (path + query, without fragment)
+    # This is used for the HTTP request line (path only, not full URL)
+    request_uri = path
+    if query:
+        request_uri += '?' + query
+    
+    # defrag_uri is the full URI without fragment (for caching)
+    defrag_uri = ''
+    if scheme:
+        defrag_uri += scheme + ':'
+    if authority is not None:
+        defrag_uri += '//' + authority
+    defrag_uri += path
+    if query:
+        defrag_uri += '?' + query
+    
+    return (scheme, authority, request_uri, defrag_uri)
 
 
 # Cache filename construction (original borrowed from Venus http://intertwingly.net/code/venus/)
