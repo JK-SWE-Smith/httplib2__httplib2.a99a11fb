@@ -817,7 +817,7 @@ class FileCache(object):
 
 class Credentials(object):
     def __init__(self):
-        self.credentials = []
+        self.credentials = None
 
     def add(self, name, password, domain=""):
         self.credentials.append((domain.lower(), name, password))
