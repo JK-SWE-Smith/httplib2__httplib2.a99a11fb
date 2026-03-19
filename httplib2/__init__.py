@@ -982,7 +982,7 @@ def proxy_info_from_url(url, method="http", noproxy=None):
     return pi
 
 
-class HTTPConnectionWithTimeout(http.client.HTTPConnection):
+class HTTPConnectionWithTimeout():
     """HTTPConnection subclass that supports timeouts
 
     HTTPConnection subclass that supports timeouts
