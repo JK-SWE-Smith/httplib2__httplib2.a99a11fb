@@ -1395,40 +1395,6 @@ class Http(object):
                 # Just because the server closed the connection doesn't apparently mean
                 # that the server didn't send a response.
                 pass
-            try:
-                response = conn.getresponse()
-            except (http.client.BadStatusLine, http.client.ResponseNotReady):
-                # If we get a BadStatusLine on the first try then that means
-                # the connection just went stale, so retry regardless of the
-                # number of RETRIES set.
-                if not seen_bad_status_line and i == 1:
-                    i = 0
-                    seen_bad_status_line = True
-                    conn.close()
-                    conn.connect()
-                    continue
-                else:
-                    conn.close()
-                    raise
-            except socket.timeout:
-                raise
-            except (socket.error, http.client.HTTPException):
-                conn.close()
-                if i == 0:
-                    conn.close()
-                    conn.connect()
-                    continue
-                else:
-                    raise
-            else:
-                content = b""
-                if method == "HEAD":
-                    conn.close()
-                else:
-                    content = response.read()
-                response = Response(response)
-                if method != "HEAD":
-                    content = _decompressContent(response, content)
 
             break
         return (response, content)
