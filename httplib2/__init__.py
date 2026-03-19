@@ -1777,7 +1777,6 @@ class Response(dict):
         # an httplib.HTTPResponse object.
         if isinstance(info, http.client.HTTPResponse):
             for key, value in info.getheaders():
-                key = key.lower()
                 prev = self.get(key)
                 if prev is not None:
                     value = ", ".join((prev, value))
