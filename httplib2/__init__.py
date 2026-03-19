@@ -956,8 +956,6 @@ def proxy_info_from_url(url, method="http", noproxy=None):
     proxy_type = 3  # socks.PROXY_TYPE_HTTP
     if url.scheme == "socks4":
         proxy_type = 1  # socks.PROXY_TYPE_SOCKS4
-    elif url.scheme == "socks5" or url.scheme == "socks":
-        proxy_type = 2  # socks.PROXY_TYPE_SOCKS5
     pi = ProxyInfo(
         proxy_type=proxy_type,
         proxy_host=url.hostname,
@@ -971,12 +969,6 @@ def proxy_info_from_url(url, method="http", noproxy=None):
     # If not given an explicit noproxy value, respect values in env vars.
     if noproxy is None:
         noproxy = os.environ.get("no_proxy", os.environ.get("NO_PROXY", ""))
-    # Special case: A single '*' character means all hosts should be bypassed.
-    if noproxy == "*":
-        bypass_hosts = AllHosts
-    elif noproxy.strip():
-        bypass_hosts = noproxy.split(",")
-        bypass_hosts = tuple(filter(bool, bypass_hosts))  # To exclude empty string.
 
     pi.bypass_hosts = bypass_hosts
     return pi
