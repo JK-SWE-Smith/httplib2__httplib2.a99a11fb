@@ -1756,7 +1756,6 @@ a string that contains the response entity body.
 
 class Response(dict):
     """An object more like email.message than httplib.HTTPResponse."""
-
     """Is this response from our local cache"""
     fromcache = False
     """HTTP protocol version used by server.
@@ -1764,39 +1763,55 @@ class Response(dict):
     10 for HTTP/1.0, 11 for HTTP/1.1.
     """
     version = 11
-
-    "Status code returned by server. "
+    """Status code returned by server. """
     status = 200
     """Reason phrase returned by server."""
-    reason = "Ok"
-
+    reason = 'Ok'
     previous = None
 
     def __init__(self, info):
-        # info is either an email.message or
-        # an httplib.HTTPResponse object.
+        """Initialize Response from various input types."""
+        # Call dict.__init__ to initialize as empty dict first
+        dict.__init__(self)
+        
+        # Handle different types of input
         if isinstance(info, http.client.HTTPResponse):
-            for key, value in info.getheaders():
-                key = key.lower()
-                prev = self.get(key)
-                if prev is not None:
-                    value = ", ".join((prev, value))
-                self[key] = value
-            self.status = info.status
-            self["status"] = str(self.status)
-            self.reason = info.reason
+            # Extract headers from httplib.HTTPResponse
             self.version = info.version
+            self.status = info.status
+            self.reason = info.reason
+            # Copy all headers from the HTTPResponse
+            for header, value in info.getheaders():
+                self[header] = value
         elif isinstance(info, email.message.Message):
-            for key, value in list(info.items()):
-                self[key.lower()] = value
-            self.status = int(self["status"])
-        else:
+            # Copy all headers from email.message.Message
             for key, value in info.items():
-                self[key.lower()] = value
-            self.status = int(self.get("status", self.status))
+                self[key] = value
+            # Try to get status from the info
+            if 'status' in info:
+                try:
+                    self.status = int(info['status'])
+                except (ValueError, TypeError):
+                    pass
+        elif isinstance(info, dict):
+            # Copy all items from the dict
+            for key, value in info.items():
+                self[key] = value
 
     def __getattr__(self, name):
-        if name == "dict":
-            return self
-        else:
-            raise AttributeError(name)
+        """TODO: Implement this function"""
+        # First check if it's a special attribute we have defined
+        if name in ('fromcache', 'version', 'status', 'reason', 'previous'):
+            # For class attributes, we need to check if they were set on the instance
+            # or use the class default
+            try:
+                return object.__getattribute__(self, name)
+            except AttributeError:
+                # Return class-level default
+                return getattr(type(self), name)
+        
+        # Otherwise, look in the dict (headers)
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError("Response object has no attribute '%s'" % name)
