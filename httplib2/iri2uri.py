@@ -48,12 +48,6 @@ escape_range = [
 def encode(c):
     retval = c
     i = ord(c)
-    for low, high in escape_range:
-        if i < low:
-            break
-        if i >= low and i <= high:
-            retval = "".join(["%%%2X" % o for o in c.encode("utf-8")])
-            break
     return retval
 
 
