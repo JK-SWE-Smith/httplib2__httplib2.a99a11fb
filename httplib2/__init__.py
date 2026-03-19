@@ -929,10 +929,19 @@ class ProxyInfo(object):
 
     def __repr__(self):
         return (
-            "<ProxyInfo type={p.proxy_type} "
-            "host:port={p.proxy_host}:{p.proxy_port} rdns={p.proxy_rdns}"
-            + " user={p.proxy_user} headers={p.proxy_headers}>"
-        ).format(p=self)
+            "ProxyInfo(proxy_type=%r, proxy_host=%r, proxy_port=%r, "
+            "proxy_rdns=%r, proxy_user=%r, proxy_pass=%r, proxy_headers=%r, "
+            "bypass_hosts=%r)"
+        ) % (
+            self.proxy_type,
+            self.proxy_host,
+            self.proxy_port,
+            self.proxy_rdns,
+            self.proxy_user,
+            self.proxy_pass,
+            self.proxy_headers,
+            self.bypass_hosts,
+        )
 
 
 def proxy_info_from_environment(method="http"):
