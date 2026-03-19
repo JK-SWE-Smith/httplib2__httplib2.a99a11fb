@@ -1078,43 +1078,28 @@ class HTTPSConnectionWithTimeout(http.client.HTTPSConnection):
     http://docs.python.org/library/socket.html#socket.setdefaulttimeout
     """
 
-    def __init__(
-        self,
-        host,
-        port=None,
-        key_file=None,
-        cert_file=None,
-        timeout=None,
-        proxy_info=None,
-        ca_certs=None,
-        disable_ssl_certificate_validation=False,
-        tls_maximum_version=None,
-        tls_minimum_version=None,
-        key_password=None,
-    ):
-
-        self.disable_ssl_certificate_validation = disable_ssl_certificate_validation
-        self.ca_certs = ca_certs if ca_certs else CA_CERTS
-
-        self.proxy_info = proxy_info
-        if proxy_info and not isinstance(proxy_info, ProxyInfo):
-            self.proxy_info = proxy_info("https")
-
-        context = _build_ssl_context(
-            self.disable_ssl_certificate_validation,
-            self.ca_certs,
-            cert_file,
-            key_file,
-            maximum_version=tls_maximum_version,
-            minimum_version=tls_minimum_version,
-            key_password=key_password,
-        )
-        super(HTTPSConnectionWithTimeout, self).__init__(
-            host, port=port, timeout=timeout, context=context,
-        )
-        self.key_file = key_file
-        self.cert_file = cert_file
-        self.key_password = key_password
+    def __init__(self, host, port=None, key_file=None, cert_file=None, timeout=
+        None, proxy_info=None, ca_certs=None,
+        disable_ssl_certificate_validation=False, tls_maximum_version=None,
+        tls_minimum_version=None, key_password=None):
+            """TODO: Implement this function"""
+            http.client.HTTPSConnection.__init__(self, host, port=port, key_file=key_file, cert_file=cert_file, timeout=timeout)
+        
+            self.proxy_info = proxy_info
+            if proxy_info and not isinstance(proxy_info, ProxyInfo):
+                self.proxy_info = proxy_info("https")
+        
+            self.disable_ssl_certificate_validation = disable_ssl_certificate_validation
+        
+            self._context = _build_ssl_context(
+                disable_ssl_certificate_validation,
+                ca_certs,
+                cert_file=cert_file,
+                key_file=key_file,
+                maximum_version=tls_maximum_version,
+                minimum_version=tls_minimum_version,
+                key_password=key_password,
+            )
 
     def connect(self):
         """Connect to a host on a given (SSL) port."""
