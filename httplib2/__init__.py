@@ -188,9 +188,22 @@ def _build_ssl_context(
 
 
 def _get_end2end_headers(response):
-    hopbyhop = list(HOP_BY_HOP)
-    hopbyhop.extend([x.strip() for x in response.get("connection", "").split(",")])
-    return [header for header in list(response.keys()) if header not in hopbyhop]
+    """Get the end-to-end headers from a response.
+    
+    End-to-end headers must be transmitted to the ultimate recipient of the
+    request or response. This filters out hop-by-hop headers which are only
+    meaningful for a single transport-level connection.
+    """
+    # Hop-by-hop headers that should not be forwarded
+    hop_by_hop = set(HOP_BY_HOP)
+    
+    # Check for connection header which may specify additional hop-by-hop headers
+    connection = response.get("connection", "")
+    if connection:
+        hop_by_hop.update(h.lower() for h in connection.split(","))
+    
+    # Return all headers that are not hop-by-hop
+    return [k for k in response.keys() if k.lower() not in hop_by_hop]
 
 
 _missing = object()
