@@ -31,11 +31,10 @@ www_authenticate = pp.DelimitedList(pp.Group(challenge))
 def _parse_authentication_info(headers, headername="authentication-info"):
     """https://tools.ietf.org/html/rfc7615
     """
-    header = headers.get(headername, "").strip()
     if not header:
         return {}
     try:
-        parsed = authentication_info.parse_string(header)
+        pass
     except pp.ParseException:
         # print(ex.explain(ex))
         raise MalformedHeader(headername)
