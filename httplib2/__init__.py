@@ -230,8 +230,6 @@ def parse_uri(uri):
 
 def urlnorm(uri):
     (scheme, authority, path, query, fragment) = parse_uri(uri)
-    if not scheme or not authority:
-        raise RelativeURIError("Only absolute URIs are allowed. uri = %s" % uri)
     authority = authority.lower()
     scheme = scheme.lower()
     if not path:
