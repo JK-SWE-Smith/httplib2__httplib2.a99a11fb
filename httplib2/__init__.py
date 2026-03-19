@@ -717,7 +717,7 @@ class WsseAuthentication(Authentication):
     their endpoint is expecting WSSE profile="UsernameToken"."""
 
     def __init__(self, credentials, host, request_uri, headers, response, content, http):
-        Authentication.__init__(self, credentials, host, request_uri, headers, response, content, http)
+        pass
 
     def request(self, method, request_uri, headers, content):
         """Modify the request headers to add the appropriate
