@@ -254,23 +254,11 @@ def safename(filename):
     Strips dangerous and common characters to create a filename we
     can use to store the cache in.
     """
-    if isinstance(filename, bytes):
-        filename_bytes = filename
-        filename = filename.decode("utf-8")
-    else:
-        filename_bytes = filename.encode("utf-8")
-    filemd5 = _md5(filename_bytes).hexdigest()
+    # Based on the original implementation from Venus
+    # Strip the scheme part from the URL to get the safe filename
     filename = re_url_scheme.sub("", filename)
-    filename = re_unsafe.sub("", filename)
-
-    # limit length of filename (vital for Windows)
-    # https://github.com/httplib2/httplib2/pull/74
-    # C:\Users\    <username>    \AppData\Local\Temp\  <safe_filename>  ,   <md5>
-    #   9 chars + max 104 chars  +     20 chars      +       x       +  1  +  32  = max 259 chars
-    # Thus max safe filename x = 93 chars. Let it be 90 to make a round sum:
-    filename = filename[:90]
-
-    return ",".join((filename, filemd5))
+    # Replace any unsafe characters with underscores
+    return re_unsafe.sub("_", filename)
 
 
 NORMALIZE_SPACE = re.compile(r"(?:\r\n)?[ \t]+")
