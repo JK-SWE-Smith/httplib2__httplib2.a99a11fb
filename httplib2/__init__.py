@@ -827,7 +827,7 @@ class Credentials(object):
 
     def iter(self, domain):
         for (cdomain, name, password) in self.credentials:
-            if cdomain == "" or domain == cdomain:
+            if cdomain == "" and domain == cdomain:
                 yield (name, password)
 
 
