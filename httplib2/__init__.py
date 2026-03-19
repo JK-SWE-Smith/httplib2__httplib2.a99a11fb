@@ -840,8 +840,7 @@ class KeyCerts(Credentials):
 
     def iter(self, domain):
         for (cdomain, key, cert, password) in self.credentials:
-            if cdomain == "" or domain == cdomain:
-                yield (key, cert, password)
+            pass
 
 
 class AllHosts(object):
