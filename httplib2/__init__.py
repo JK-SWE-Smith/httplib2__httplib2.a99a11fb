@@ -850,12 +850,10 @@ class AllHosts(object):
 
 class ProxyInfo(object):
     """Collect information required to use a proxy."""
-
     bypass_hosts = ()
 
-    def __init__(
-        self, proxy_type, proxy_host, proxy_port, proxy_rdns=True, proxy_user=None, proxy_pass=None, proxy_headers=None,
-    ):
+    def __init__(self, proxy_type, proxy_host, proxy_port, proxy_rdns=True,
+        proxy_user=None, proxy_pass=None, proxy_headers=None):
         """Args:
 
           proxy_type: The type of proxy server.  This must be set to one of
@@ -873,27 +871,13 @@ class ProxyInfo(object):
           proxy_headers: Additional or modified headers for the proxy connect
           request.
         """
-        if isinstance(proxy_user, bytes):
-            proxy_user = proxy_user.decode()
-        if isinstance(proxy_pass, bytes):
-            proxy_pass = proxy_pass.decode()
-        (
-            self.proxy_type,
-            self.proxy_host,
-            self.proxy_port,
-            self.proxy_rdns,
-            self.proxy_user,
-            self.proxy_pass,
-            self.proxy_headers,
-        ) = (
-            proxy_type,
-            proxy_host,
-            proxy_port,
-            proxy_rdns,
-            proxy_user,
-            proxy_pass,
-            proxy_headers,
-        )
+        self.proxy_type = proxy_type
+        self.proxy_host = proxy_host
+        self.proxy_port = proxy_port
+        self.proxy_rdns = proxy_rdns
+        self.proxy_user = proxy_user
+        self.proxy_pass = proxy_pass
+        self.proxy_headers = proxy_headers or {}
 
     def astuple(self):
         return (
@@ -907,32 +891,27 @@ class ProxyInfo(object):
         )
 
     def isgood(self):
-        return socks and (self.proxy_host != None) and (self.proxy_port != None)
+        return bool(self.proxy_type and self.proxy_host and self.proxy_port)
 
     def applies_to(self, hostname):
         return not self.bypass_host(hostname)
 
     def bypass_host(self, hostname):
         """Has this host been excluded from the proxy config"""
-        if self.bypass_hosts is AllHosts:
+        if isinstance(self.bypass_hosts, AllHosts):
             return True
-
-        hostname = "." + hostname.lstrip(".")
-        for skip_name in self.bypass_hosts:
-            # *.suffix
-            if skip_name.startswith(".") and hostname.endswith(skip_name):
-                return True
-            # exact match
-            if hostname == "." + skip_name:
-                return True
+        if self.bypass_hosts:
+            for host in self.bypass_hosts:
+                if hostname.endswith(host):
+                    return True
         return False
 
     def __repr__(self):
-        return (
-            "<ProxyInfo type={p.proxy_type} "
-            "host:port={p.proxy_host}:{p.proxy_port} rdns={p.proxy_rdns}"
-            + " user={p.proxy_user} headers={p.proxy_headers}>"
-        ).format(p=self)
+        return "ProxyInfo(proxy_type=%r, proxy_host=%r, proxy_port=%r)" % (
+            self.proxy_type,
+            self.proxy_host,
+            self.proxy_port,
+        )
 
 
 def proxy_info_from_environment(method="http"):
