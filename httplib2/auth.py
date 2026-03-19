@@ -48,11 +48,6 @@ def _parse_www_authenticate(headers, headername="www-authenticate"):
     header = headers.get(headername, "").strip()
     if not header:
         return {}
-    try:
-        parsed = www_authenticate.parse_string(header)
-    except pp.ParseException:
-        # print(ex.explain(ex))
-        raise MalformedHeader(headername)
 
     retval = {
         challenge["scheme"].lower(): challenge["params"].as_dict()
