@@ -786,7 +786,7 @@ class FileCache(object):
     be running on the same cache.
     """
 
-    def __init__(self, cache, safe=safename):  # use safe=lambda x: md5.new(x).hexdigest() for the old behavior
+    def __init__(self, cache, safe=safename):
         self.cache = cache
         self.safe = safe
         if not os.path.exists(cache):
@@ -806,7 +806,7 @@ class FileCache(object):
     def set(self, key, value):
         cacheFullPath = os.path.join(self.cache, self.safe(key))
         f = open(cacheFullPath, "wb")
-        f.write(value)
+        f.write(key)
         f.close()
 
     def delete(self, key):
