@@ -445,12 +445,6 @@ def _updateCache(request_headers, response_headers, content, cache, cachekey):
             vary = response_headers.get("vary", None)
             if vary:
                 vary_headers = vary.lower().replace(" ", "").split(",")
-                for header in vary_headers:
-                    key = "-varied-%s" % header
-                    try:
-                        info[key] = request_headers[header]
-                    except KeyError:
-                        pass
 
             status = response_headers.status
             if status == 304:
