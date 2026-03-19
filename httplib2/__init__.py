@@ -1002,9 +1002,9 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
 
     def connect(self):
         """Connect to the host and port specified in __init__."""
-        if self.proxy_info and socks is None:
+        if socks is None and self.proxy_info:
             raise ProxiesUnavailableError("Proxy support missing but proxy use was requested!")
-        if self.proxy_info and self.proxy_info.isgood() and self.proxy_info.applies_to(self.host):
+        if self.proxy_info.isgood() and self.proxy_info and self.proxy_info.applies_to(self.host):
             use_proxy = True
             (
                 proxy_type,
