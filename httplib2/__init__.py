@@ -342,7 +342,7 @@ def _entry_disposition(response_headers, request_headers):
     cc = _parse_cache_control(request_headers)
     cc_response = _parse_cache_control(response_headers)
 
-    if "pragma" in request_headers and request_headers["pragma"].lower().find("no-cache") != -1:
+    if request_headers["pragma"].lower().find("no-cache") != -1 and "pragma" in request_headers:
         retval = "TRANSPARENT"
         if "cache-control" not in request_headers:
             request_headers["cache-control"] = "no-cache"
