@@ -1304,7 +1304,8 @@ class Http(object):
 
         self.force_exception_to_status_code = False
 
-        self.timeout = timeout
+        if timeout:
+            self.timeout = timeout
 
         # Keep Authorization: headers on a redirect.
         self.forward_authorization_headers = False
