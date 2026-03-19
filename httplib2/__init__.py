@@ -1776,12 +1776,6 @@ class Response(dict):
         # info is either an email.message or
         # an httplib.HTTPResponse object.
         if isinstance(info, http.client.HTTPResponse):
-            for key, value in info.getheaders():
-                key = key.lower()
-                prev = self.get(key)
-                if prev is not None:
-                    value = ", ".join((prev, value))
-                self[key] = value
             self.status = info.status
             self["status"] = str(self.status)
             self.reason = info.reason
@@ -1791,8 +1785,6 @@ class Response(dict):
                 self[key.lower()] = value
             self.status = int(self["status"])
         else:
-            for key, value in info.items():
-                self[key.lower()] = value
             self.status = int(self.get("status", self.status))
 
     def __getattr__(self, name):
