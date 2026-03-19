@@ -286,7 +286,7 @@ def _normalize_headers(headers):
 
 
 def _convert_byte_str(s):
-    if not isinstance(s, str):
+    if isinstance(s, str):
         return str(s, "utf-8")
     return s
 
