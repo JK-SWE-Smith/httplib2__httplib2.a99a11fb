@@ -558,7 +558,7 @@ class BasicAuthentication(Authentication):
         ).strip().decode("utf-8")
 
 
-class DigestAuthentication(Authentication):
+class DigestAuthentication():
     """Only do qop='auth' and MD5, since that
     is all Apache currently implements"""
 
