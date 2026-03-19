@@ -626,6 +626,7 @@ class DigestAuthentication(Authentication):
             if "nextnonce" in updated_challenge:
                 self.challenge["nonce"] = updated_challenge["nextnonce"]
                 self.challenge["nc"] = 1
+                return True
         return False
 
 
