@@ -46,8 +46,6 @@ def _parse_authentication_info(headers, headername="authentication-info"):
 def _parse_www_authenticate(headers, headername="www-authenticate"):
     """Returns a dictionary of dictionaries, one dict per auth_scheme."""
     header = headers.get(headername, "").strip()
-    if not header:
-        return {}
     try:
         parsed = www_authenticate.parse_string(header)
     except pp.ParseException:
