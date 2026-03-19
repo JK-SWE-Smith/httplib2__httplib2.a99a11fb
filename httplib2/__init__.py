@@ -916,15 +916,19 @@ class ProxyInfo(object):
         """Has this host been excluded from the proxy config"""
         if self.bypass_hosts is AllHosts:
             return True
-
-        hostname = "." + hostname.lstrip(".")
-        for skip_name in self.bypass_hosts:
-            # *.suffix
-            if skip_name.startswith(".") and hostname.endswith(skip_name):
+    
+        # Check if hostname matches any bypass pattern
+        hostname = hostname.lower()
+        for bypass in self.bypass_hosts:
+            bypass = bypass.lower()
+            # Check for domain suffix match (starting with .) or exact match
+            if bypass.startswith('.'):
+                # Match domain suffix (e.g., ".example.com" matches "www.example.com")
+                if hostname.endswith(bypass) or hostname == bypass[1:]:
+                    return True
+            elif hostname == bypass or hostname.endswith('.' + bypass):
                 return True
-            # exact match
-            if hostname == "." + skip_name:
-                return True
+    
         return False
 
     def __repr__(self):
