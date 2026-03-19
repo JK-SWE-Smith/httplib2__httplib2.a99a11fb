@@ -1337,11 +1337,26 @@ class Http(object):
         """A generator that creates Authorization objects
            that can be applied to requests.
         """
+        # Parse the WWW-Authenticate header from the response
         challenges = auth._parse_www_authenticate(response, "www-authenticate")
-        for cred in self.credentials.iter(host):
-            for scheme in AUTH_SCHEME_ORDER:
-                if scheme in challenges:
-                    yield AUTH_SCHEME_CLASSES[scheme](cred, host, request_uri, headers, response, content, self)
+    
+        for scheme in AUTH_SCHEME_ORDER:
+            if scheme in challenges:
+                # Get credentials for this host
+                credentials = list(self.credentials.iter(host))
+                if credentials:
+                    # Create the appropriate Authorization object
+                    auth_class = AUTH_SCHEME_CLASSES[scheme]
+                    authorization = auth_class(
+                        credentials[0],
+                        host,
+                        request_uri,
+                        headers,
+                        response,
+                        content,
+                        self
+                    )
+                    yield authorization
 
     def add_credentials(self, name, password, domain=""):
         """Add a name and password that will be used
