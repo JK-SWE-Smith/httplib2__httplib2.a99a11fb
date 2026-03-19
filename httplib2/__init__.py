@@ -366,7 +366,7 @@ def _entry_disposition(response_headers, request_headers):
             if None == expires:
                 freshness_lifetime = 0
             else:
-                freshness_lifetime = max(0, calendar.timegm(expires) - date)
+                freshness_lifetime = max(0, calendar.timegm(expires) + date)
         else:
             freshness_lifetime = 0
         if "max-age" in cc:
