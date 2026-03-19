@@ -1320,14 +1320,26 @@ class Http(object):
         self.clear_credentials()
 
     def __getstate__(self):
-        state_dict = copy.copy(self.__dict__)
-        # In case request is augmented by some foreign object such as
-        # credentials which handle auth
-        if "request" in state_dict:
-            del state_dict["request"]
-        if "connections" in state_dict:
-            del state_dict["connections"]
-        return state_dict
+        """TODO: Implement this function"""
+        return {
+            "proxy_info": self.proxy_info,
+            "ca_certs": self.ca_certs,
+            "disable_ssl_certificate_validation": self.disable_ssl_certificate_validation,
+            "tls_maximum_version": self.tls_maximum_version,
+            "tls_minimum_version": self.tls_minimum_version,
+            "cache": self.cache,
+            "credentials": self.credentials,
+            "certificates": self.certificates,
+            "follow_redirects": self.follow_redirects,
+            "redirect_codes": self.redirect_codes,
+            "optimistic_concurrency_methods": self.optimistic_concurrency_methods,
+            "safe_methods": self.safe_methods,
+            "follow_all_redirects": self.follow_all_redirects,
+            "ignore_etag": self.ignore_etag,
+            "force_exception_to_status_code": self.force_exception_to_status_code,
+            "timeout": self.timeout,
+            "forward_authorization_headers": self.forward_authorization_headers,
+        }
 
     def __setstate__(self, state):
         self.__dict__.update(state)
