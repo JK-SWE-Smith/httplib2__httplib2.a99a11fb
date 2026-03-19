@@ -853,9 +853,8 @@ class ProxyInfo(object):
 
     bypass_hosts = ()
 
-    def __init__(
-        self, proxy_type, proxy_host, proxy_port, proxy_rdns=True, proxy_user=None, proxy_pass=None, proxy_headers=None,
-    ):
+    def __init__(self, proxy_type, proxy_host, proxy_port, proxy_rdns=True,
+        proxy_user=None, proxy_pass=None, proxy_headers=None):
         """Args:
 
           proxy_type: The type of proxy server.  This must be set to one of
@@ -873,27 +872,13 @@ class ProxyInfo(object):
           proxy_headers: Additional or modified headers for the proxy connect
           request.
         """
-        if isinstance(proxy_user, bytes):
-            proxy_user = proxy_user.decode()
-        if isinstance(proxy_pass, bytes):
-            proxy_pass = proxy_pass.decode()
-        (
-            self.proxy_type,
-            self.proxy_host,
-            self.proxy_port,
-            self.proxy_rdns,
-            self.proxy_user,
-            self.proxy_pass,
-            self.proxy_headers,
-        ) = (
-            proxy_type,
-            proxy_host,
-            proxy_port,
-            proxy_rdns,
-            proxy_user,
-            proxy_pass,
-            proxy_headers,
-        )
+        self.proxy_type = proxy_type
+        self.proxy_host = proxy_host
+        self.proxy_port = proxy_port
+        self.proxy_rdns = proxy_rdns
+        self.proxy_user = proxy_user
+        self.proxy_pass = proxy_pass
+        self.proxy_headers = proxy_headers
 
     def astuple(self):
         return (
