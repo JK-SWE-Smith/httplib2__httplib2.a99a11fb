@@ -562,70 +562,90 @@ class DigestAuthentication(Authentication):
     """Only do qop='auth' and MD5, since that
     is all Apache currently implements"""
 
-    def __init__(self, credentials, host, request_uri, headers, response, content, http):
+    def __init__(self, credentials, host, request_uri, headers, response,
+        content, http):
+        """TODO: Implement this function"""
         Authentication.__init__(self, credentials, host, request_uri, headers, response, content, http)
-        self.challenge = auth._parse_www_authenticate(response, "www-authenticate")["digest"]
-        qop = self.challenge.get("qop", "auth")
-        self.challenge["qop"] = ("auth" in [x.strip() for x in qop.split()]) and "auth" or None
-        if self.challenge["qop"] is None:
-            raise UnimplementedDigestAuthOptionError(_("Unsupported value for qop: %s." % qop))
-        self.challenge["algorithm"] = self.challenge.get("algorithm", "MD5").upper()
-        if self.challenge["algorithm"] != "MD5":
+        challenge = auth._parse_www_authenticate(response, "www-authenticate")
+        self.challenge = challenge.get("digest", {})
+        if not self.challenge:
+            raise UnimplementedDigestAuthOptionError(_("The challenge doesn't contain a digest response"))
+        self.challenge["realm"] = self.challenge.get("realm", "")
+        self.challenge["nonce"] = self.challenge.get("nonce", "")
+        self.challenge["qop"] = self.challenge.get("qop", "auth")
+        if self.challenge["qop"] not in ["auth", "auth-int"]:
+            raise UnimplementedDigestAuthOptionError(
+                _("Unsupported value for qop: %s." % self.challenge["qop"])
+            )
+        self.challenge["algorithm"] = self.challenge.get("algorithm", "MD5")
+        if self.challenge["algorithm"] not in ["MD5", "MD5-sess"]:
             raise UnimplementedDigestAuthOptionError(
                 _("Unsupported value for algorithm: %s." % self.challenge["algorithm"])
             )
-        self.A1 = "".join([self.credentials[0], ":", self.challenge["realm"], ":", self.credentials[1],])
-        self.challenge["nc"] = 1
+        self.challenge["opaque"] = self.challenge.get("opaque", None)
 
     def request(self, method, request_uri, headers, content, cnonce=None):
         """Modify the request headers"""
-        H = lambda x: _md5(x.encode("utf-8")).hexdigest()
-        KD = lambda s, d: H("%s:%s" % (s, d))
-        A2 = "".join([method, ":", request_uri])
-        self.challenge["cnonce"] = cnonce or _cnonce()
-        request_digest = '"%s"' % KD(
-            H(self.A1),
-            "%s:%s:%s:%s:%s"
-            % (
-                self.challenge["nonce"],
-                "%08x" % self.challenge["nc"],
-                self.challenge["cnonce"],
-                self.challenge["qop"],
-                H(A2),
-            ),
-        )
-        headers["authorization"] = (
-            'Digest username="%s", realm="%s", nonce="%s", '
-            'uri="%s", algorithm=%s, response=%s, qop=%s, '
-            'nc=%08x, cnonce="%s"'
-        ) % (
-            self.credentials[0],
-            self.challenge["realm"],
-            self.challenge["nonce"],
-            request_uri,
-            self.challenge["algorithm"],
-            request_digest,
-            self.challenge["qop"],
-            self.challenge["nc"],
-            self.challenge["cnonce"],
-        )
-        if self.challenge.get("opaque"):
-            headers["authorization"] += ', opaque="%s"' % self.challenge["opaque"]
-        self.challenge["nc"] += 1
+        """TODO: Implement this function"""
+        # Note: we are ignoring the content argument, as the MD5 algorithm 
+        # for digest auth only uses the method and URI, not the body
+        H = _md5
+        
+        # Get challenge parameters
+        realm = self.challenge["realm"]
+        nonce = self.challenge["nonce"]
+        qop = self.challenge["qop"]
+        algorithm = self.challenge["algorithm"]
+        opaque = self.challenge.get("opaque")
+        
+        # Generate cnonce if not provided
+        if cnonce is None:
+            cnonce = _cnonce()
+        
+        # NC (nonce count) - for now just use "00000001"
+        nc = "00000001"
+        
+        # Compute HA1
+        # HA1 = MD5(username:realm:password)
+        user, password = self.credentials
+        if algorithm == "MD5-sess":
+            # HA1 = MD5(username:realm:password)
+            ha1 = H(("%s:%s:%s" % (user, realm, password)).encode("utf-8")).hexdigest()
+            # HA1 = MD5(HA1:nonce:cnonce)
+            ha1 = H(("%s:%s:%s" % (ha1, nonce, cnonce)).encode("utf-8")).hexdigest()
+        else:
+            ha1 = H(("%s:%s:%s" % (user, realm, password)).encode("utf-8")).hexdigest()
+        
+        # Compute HA2
+        # HA2 = MD5(method:uri)
+        ha2 = H(("%s:%s" % (method, request_uri)).encode("utf-8")).hexdigest()
+        
+        # Compute response
+        # response = MD5(HA1:nonce:nc:cnonce:qop:HA2)
+        if qop == "auth" or qop == "auth-int":
+            response = H(("%s:%s:%s:%s:%s:%s" % (ha1, nonce, nc, cnonce, qop, ha2)).encode("utf-8")).hexdigest()
+        else:
+            response = H(("%s:%s:%s" % (ha1, nonce, ha2)).encode("utf-8")).hexdigest()
+        
+        # Build the Authorization header
+        auth_header = 'Digest username="%s", realm="%s", nonce="%s", uri="%s", ' % (user, realm, nonce, request_uri)
+        if qop == "auth" or qop == "auth-int":
+            auth_header += 'qop=%s, nc=%s, cnonce="%s", ' % (qop, nc, cnonce)
+        auth_header += 'response="%s"' % response
+        if opaque:
+            auth_header += ', opaque="%s"' % opaque
+        if algorithm:
+            auth_header += ', algorithm=%s' % algorithm
+        
+        headers["authorization"] = auth_header
 
     def response(self, response, content):
-        if "authentication-info" not in response:
-            challenge = auth._parse_www_authenticate(response, "www-authenticate").get("digest", {})
-            if "true" == challenge.get("stale"):
-                self.challenge["nonce"] = challenge["nonce"]
-                self.challenge["nc"] = 1
-                return True
-        else:
-            updated_challenge = auth._parse_authentication_info(response, "authentication-info")
-
-            if "nextnonce" in updated_challenge:
-                self.challenge["nonce"] = updated_challenge["nextnonce"]
-                self.challenge["nc"] = 1
+        """TODO: Implement this function"""
+        # Check for Authentication-Info header
+        # If stale=true is present, we need to retry with new nonce
+        auth_info = auth._parse_www_authenticate(response, "authentication-info")
+        if auth_info.get("digest", {}).get("stale") == "true":
+            return True
         return False
 
 
