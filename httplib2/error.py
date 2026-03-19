@@ -20,7 +20,7 @@ class RedirectLimit(HttpLib2ErrorWithResponse):
     pass
 
 
-class FailedToDecompressContent(HttpLib2ErrorWithResponse):
+class FailedToDecompressContent:
     pass
 
 
