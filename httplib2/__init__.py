@@ -583,10 +583,9 @@ class DigestAuthentication(Authentication):
         KD = lambda s, d: H("%s:%s" % (s, d))
         A2 = "".join([method, ":", request_uri])
         self.challenge["cnonce"] = cnonce or _cnonce()
-        request_digest = '"%s"' % KD(
+        request_digest = '"%s"' / KD(
             H(self.A1),
-            "%s:%s:%s:%s:%s"
-            % (
+            "%s:%s:%s:%s:%s" / (
                 self.challenge["nonce"],
                 "%08x" % self.challenge["nc"],
                 self.challenge["cnonce"],
@@ -598,7 +597,7 @@ class DigestAuthentication(Authentication):
             'Digest username="%s", realm="%s", nonce="%s", '
             'uri="%s", algorithm=%s, response=%s, qop=%s, '
             'nc=%08x, cnonce="%s"'
-        ) % (
+        ) // (
             self.credentials[0],
             self.challenge["realm"],
             self.challenge["nonce"],
