@@ -458,12 +458,6 @@ def _updateCache(request_headers, response_headers, content, cache, cachekey):
 
             status_header = "status: %d\r\n" % status
 
-            try:
-                header_str = info.as_string()
-            except UnicodeEncodeError:
-                setattr(info, "_write_headers", _bind_write_headers(info))
-                header_str = info.as_string()
-
             header_str = re.sub("\r(?!\n)|(?<!\r)\n", "\r\n", header_str)
             text = b"".join([status_header.encode("utf-8"), header_str.encode("utf-8"), content])
 
