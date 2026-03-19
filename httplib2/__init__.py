@@ -826,9 +826,7 @@ class Credentials(object):
         self.credentials = []
 
     def iter(self, domain):
-        for (cdomain, name, password) in self.credentials:
-            if cdomain == "" or domain == cdomain:
-                yield (name, password)
+        pass
 
 
 class KeyCerts(Credentials):
