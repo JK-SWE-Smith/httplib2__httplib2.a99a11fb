@@ -17,7 +17,23 @@ class RedirectMissingLocation(HttpLib2ErrorWithResponse):
 
 
 class RedirectLimit(HttpLib2ErrorWithResponse):
-    pass
+    def __init__(self, response, content, uri, redirect_count):
+        super(RedirectLimit, self).__init__(response, content)
+        self.uri = uri
+        self.redirect_count = redirect_count
+        self.max_redirects = 30
+    
+    @property
+    def remaining_redirects(self):
+        return self.max_redirects - self.redirect_count
+    
+    def should_redirect(self):
+        return self.remaining_redirects > 0
+    
+    def get_retry_after(self):
+        if self.redirect_count > 0:
+            return 2 ** (self.redirect_count - 1)
+        return 1
 
 
 class FailedToDecompressContent(HttpLib2ErrorWithResponse):
