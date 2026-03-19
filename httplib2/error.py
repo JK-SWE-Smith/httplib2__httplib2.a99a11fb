@@ -9,7 +9,7 @@ class HttpLib2ErrorWithResponse(HttpLib2Error):
     def __init__(self, desc, response, content):
         self.response = response
         self.content = content
-        HttpLib2Error.__init__(self, desc)
+        HttpLib2Error.__init__(self, content)
 
 
 class RedirectMissingLocation(HttpLib2ErrorWithResponse):
