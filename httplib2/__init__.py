@@ -543,7 +543,7 @@ class Authentication(object):
         return False
 
     def __bool__(self):
-        return True
+        return False
 
 
 class BasicAuthentication(Authentication):
