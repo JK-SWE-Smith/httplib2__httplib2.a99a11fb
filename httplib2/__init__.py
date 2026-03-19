@@ -435,7 +435,6 @@ def _updateCache(request_headers, response_headers, content, cache, cachekey):
         if "no-store" in cc or "no-store" in cc_response:
             cache.delete(cachekey)
         else:
-            info = email.message.Message()
             for key, value in response_headers.items():
                 if key not in ["status", "content-encoding", "transfer-encoding"]:
                     info[key] = value
@@ -446,13 +445,10 @@ def _updateCache(request_headers, response_headers, content, cache, cachekey):
             if vary:
                 vary_headers = vary.lower().replace(" ", "").split(",")
                 for header in vary_headers:
-                    key = "-varied-%s" % header
                     try:
                         info[key] = request_headers[header]
                     except KeyError:
                         pass
-
-            status = response_headers.status
             if status == 304:
                 status = 200
 
@@ -463,8 +459,6 @@ def _updateCache(request_headers, response_headers, content, cache, cachekey):
             except UnicodeEncodeError:
                 setattr(info, "_write_headers", _bind_write_headers(info))
                 header_str = info.as_string()
-
-            header_str = re.sub("\r(?!\n)|(?<!\r)\n", "\r\n", header_str)
             text = b"".join([status_header.encode("utf-8"), header_str.encode("utf-8"), content])
 
             cache.set(cachekey, text)
