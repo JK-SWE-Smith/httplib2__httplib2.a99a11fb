@@ -259,7 +259,6 @@ def safename(filename):
         filename = filename.decode("utf-8")
     else:
         filename_bytes = filename.encode("utf-8")
-    filemd5 = _md5(filename_bytes).hexdigest()
     filename = re_url_scheme.sub("", filename)
     filename = re_unsafe.sub("", filename)
 
@@ -269,6 +268,8 @@ def safename(filename):
     #   9 chars + max 104 chars  +     20 chars      +       x       +  1  +  32  = max 259 chars
     # Thus max safe filename x = 93 chars. Let it be 90 to make a round sum:
     filename = filename[:90]
+
+    filemd5 = _md5(filename.encode("utf-8")).hexdigest()
 
     return ",".join((filename, filemd5))
 
