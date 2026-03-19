@@ -994,16 +994,16 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
     """
 
     def __init__(self, host, port=None, timeout=None, proxy_info=None):
-        http.client.HTTPConnection.__init__(self, host, port=port, timeout=timeout)
-
+        """Initialize the connection with the given host, port, timeout and proxy_info."""
+        # Call the parent class constructor
+        super(HTTPConnectionWithTimeout, self).__init__(host, port=port)
+        # Store additional attributes
+        self.timeout = timeout
         self.proxy_info = proxy_info
-        if proxy_info and not isinstance(proxy_info, ProxyInfo):
-            self.proxy_info = proxy_info("http")
 
     def connect(self):
         """Connect to the host and port specified in __init__."""
-        if self.proxy_info and socks is None:
-            raise ProxiesUnavailableError("Proxy support missing but proxy use was requested!")
+        # Check if we should use a proxy
         if self.proxy_info and self.proxy_info.isgood() and self.proxy_info.applies_to(self.host):
             use_proxy = True
             (
@@ -1020,36 +1020,37 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
             port = proxy_port
         else:
             use_proxy = False
-
             host = self.host
             port = self.port
             proxy_type = None
+            proxy_headers = None
 
         socket_err = None
 
-        for res in socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM):
-            af, socktype, proto, canonname, sa = res
+        address_info = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+        for family, socktype, proto, canonname, sockaddr in address_info:
             try:
                 if use_proxy:
-                    self.sock = socks.socksocket(af, socktype, proto)
-                    self.sock.setproxy(
+                    sock = socks.socksocket(family, socktype, proto)
+                    sock.setproxy(
                         proxy_type, proxy_host, proxy_port, proxy_rdns, proxy_user, proxy_pass,
                     )
                 else:
-                    self.sock = socket.socket(af, socktype, proto)
-                    self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    sock = socket.socket(family, socktype, proto)
+                    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 if has_timeout(self.timeout):
-                    self.sock.settimeout(self.timeout)
+                    sock.settimeout(self.timeout)
+                sock.connect((self.host, self.port))
+                self.sock = sock
+
                 if self.debuglevel > 0:
-                    print("connect: ({0}, {1}) ************".format(self.host, self.port))
+                    print("connect: ({0}, {1})".format(self.host, self.port))
                     if use_proxy:
                         print(
-                            "proxy: {0} ************".format(
+                            "proxy: {0}".format(
                                 str((proxy_host, proxy_port, proxy_rdns, proxy_user, proxy_pass, proxy_headers,))
                             )
                         )
-
-                self.sock.connect((self.host, self.port) + sa[2:])
             except socket.error as e:
                 socket_err = e
                 if self.debuglevel > 0:
@@ -1060,8 +1061,8 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
                                 str((proxy_host, proxy_port, proxy_rdns, proxy_user, proxy_pass, proxy_headers,))
                             )
                         )
-                if self.sock:
-                    self.sock.close()
+                if sock:
+                    sock.close()
                 self.sock = None
                 continue
             break
