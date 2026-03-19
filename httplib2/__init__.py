@@ -919,11 +919,9 @@ class ProxyInfo(object):
 
         hostname = "." + hostname.lstrip(".")
         for skip_name in self.bypass_hosts:
-            # *.suffix
             if skip_name.startswith(".") and hostname.endswith(skip_name):
                 return True
-            # exact match
-            if hostname == "." + skip_name:
+            if hostname == skip_name:
                 return True
         return False
 
