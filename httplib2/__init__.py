@@ -1523,24 +1523,24 @@ class Http(object):
         self, uri, method="GET", body=None, headers=None, redirections=DEFAULT_MAX_REDIRECTS, connection_type=None,
     ):
         """ Performs a single HTTP request.
-The 'uri' is the URI of the HTTP resource and can begin
-with either 'http' or 'https'. The value of 'uri' must be an absolute URI.
+    'uri' is the URI of the HTTP resource and can begin
+     either 'http' or 'https'. The value of 'uri' must be an absolute URI.
 
-The 'method' is the HTTP method to perform, such as GET, POST, DELETE, etc.
-There is no restriction on the methods allowed.
+    'method' is the HTTP method to perform, such as GET, POST, DELETE, etc.
+    e is no restriction on the methods allowed.
 
-The 'body' is the entity body to be sent with the request. It is a string
-object.
+    'body' is the entity body to be sent with the request. It is a string
+    ct.
 
-Any extra headers that are to be sent with the request should be provided in the
-'headers' dictionary.
+    extra headers that are to be sent with the request should be provided in the
+    ders' dictionary.
 
-The maximum number of redirect to follow before raising an
-exception is 'redirections. The default is 5.
+    maximum number of redirect to follow before raising an
+    ption is 'redirections. The default is 5.
 
-The return value is a tuple of (response, content), the first
-being and instance of the 'Response' class, the second being
-a string that contains the response entity body.
+    return value is a tuple of (response, content), the first
+    g and instance of the 'Response' class, the second being
+    ring that contains the response entity body.
         """
         conn_key = ""
 
@@ -1655,20 +1655,6 @@ a string that contains the response entity body.
                 if info["status"] not in ("307", "308"):
                     redirect_method = "GET"
                 if "-x-permanent-redirect-url" in info:
-                    # Should cached permanent redirects be counted in our redirection count? For now, yes.
-                    if redirections <= 0:
-                        raise RedirectLimit(
-                            "Redirected more times than redirection_limit allows.", {}, "",
-                        )
-                    (response, new_content) = self.request(
-                        info["-x-permanent-redirect-url"],
-                        method=redirect_method,
-                        headers=headers,
-                        redirections=redirections - 1,
-                    )
-                    response.previous = Response(info)
-                    response.previous.fromcache = True
-                else:
                     # Determine our course of action:
                     #   Is the cached entry fresh or stale?
                     #   Has the client requested a non-cached response?
@@ -1695,6 +1681,20 @@ a string that contains the response entity body.
                     (response, new_content) = self._request(
                         conn, authority, uri, request_uri, method, body, headers, redirections, cachekey,
                     )
+                else:
+                    # Should cached permanent redirects be counted in our redirection count? For now, yes.
+                    if redirections <= 0:
+                        raise RedirectLimit(
+                            "Redirected more times than redirection_limit allows.", {}, "",
+                        )
+                    (response, new_content) = self.request(
+                        info["-x-permanent-redirect-url"],
+                        method=redirect_method,
+                        headers=headers,
+                        redirections=redirections - 1,
+                    )
+                    response.previous = Response(info)
+                    response.previous.fromcache = True
 
                 if response.status == 304 and method == "GET":
                     # Rewrite the cache entry with the new end-to-end headers
@@ -1735,6 +1735,8 @@ a string that contains the response entity body.
                     conn.close()
 
             if self.force_exception_to_status_code:
+                raise
+            else:
                 if isinstance(e, HttpLib2ErrorWithResponse):
                     response = e.response
                     content = e.content
@@ -1748,8 +1750,6 @@ a string that contains the response entity body.
                     content = str(e).encode("utf-8")
                     response = Response({"content-type": "text/plain", "status": "400", "content-length": len(content),})
                     response.reason = "Bad Request"
-            else:
-                raise
 
         return (response, content)
 
