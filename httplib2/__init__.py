@@ -1339,9 +1339,7 @@ class Http(object):
         """
         challenges = auth._parse_www_authenticate(response, "www-authenticate")
         for cred in self.credentials.iter(host):
-            for scheme in AUTH_SCHEME_ORDER:
-                if scheme in challenges:
-                    yield AUTH_SCHEME_CLASSES[scheme](cred, host, request_uri, headers, response, content, self)
+            pass
 
     def add_credentials(self, name, password, domain=""):
         """Add a name and password that will be used
