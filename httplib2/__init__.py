@@ -716,17 +716,19 @@ class WsseAuthentication(Authentication):
     challenge but instead requiring your client to telepathically know that
     their endpoint is expecting WSSE profile="UsernameToken"."""
 
-    def __init__(self, credentials, host, request_uri, headers, response, content, http):
+    def __init__(self, credentials, host, request_uri, headers, response,
+        content, http):
+        """TODO: Implement this function"""
         Authentication.__init__(self, credentials, host, request_uri, headers, response, content, http)
 
     def request(self, method, request_uri, headers, content):
         """Modify the request headers to add the appropriate
         Authorization header."""
-        headers["authorization"] = 'WSSE profile="UsernameToken"'
-        iso_now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        """TODO: Implement this function"""
         cnonce = _cnonce()
+        iso_now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         password_digest = _wsse_username_token(cnonce, iso_now, self.credentials[1])
-        headers["X-WSSE"] = ('UsernameToken Username="%s", PasswordDigest="%s", ' 'Nonce="%s", Created="%s"') % (
+        headers["authorization"] = 'WSSE profile="UsernameToken", Username="%s", PasswordDigest="%s", Nonce="%s", Created="%s"' % (
             self.credentials[0],
             password_digest,
             cnonce,
