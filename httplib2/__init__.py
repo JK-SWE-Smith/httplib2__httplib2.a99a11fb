@@ -995,10 +995,8 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
 
     def __init__(self, host, port=None, timeout=None, proxy_info=None):
         http.client.HTTPConnection.__init__(self, host, port=port, timeout=timeout)
-
-        self.proxy_info = proxy_info
         if proxy_info and not isinstance(proxy_info, ProxyInfo):
-            self.proxy_info = proxy_info("http")
+            pass
 
     def connect(self):
         """Connect to the host and port specified in __init__."""
