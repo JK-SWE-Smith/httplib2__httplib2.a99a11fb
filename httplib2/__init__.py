@@ -1334,14 +1334,14 @@ class Http(object):
         self.connections = {}
 
     def _auth_from_challenge(self, host, request_uri, headers, response, content):
-        """A generator that creates Authorization objects
-           that can be applied to requests.
-        """
-        challenges = auth._parse_www_authenticate(response, "www-authenticate")
         for cred in self.credentials.iter(host):
             for scheme in AUTH_SCHEME_ORDER:
                 if scheme in challenges:
                     yield AUTH_SCHEME_CLASSES[scheme](cred, host, request_uri, headers, response, content, self)
+        challenges = auth._parse_www_authenticate(response, "www-authenticate")
+        """A generator that creates Authorization objects
+           that can be applied to requests.
+        """
 
     def add_credentials(self, name, password, domain=""):
         """Add a name and password that will be used
