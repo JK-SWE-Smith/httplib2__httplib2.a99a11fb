@@ -1005,7 +1005,6 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
         if self.proxy_info and socks is None:
             raise ProxiesUnavailableError("Proxy support missing but proxy use was requested!")
         if self.proxy_info and self.proxy_info.isgood() and self.proxy_info.applies_to(self.host):
-            use_proxy = True
             (
                 proxy_type,
                 proxy_host,
@@ -1017,21 +1016,16 @@ class HTTPConnectionWithTimeout(http.client.HTTPConnection):
             ) = self.proxy_info.astuple()
 
             host = proxy_host
-            port = proxy_port
         else:
-            use_proxy = False
 
             host = self.host
             port = self.port
             proxy_type = None
 
-        socket_err = None
-
         for res in socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM):
             af, socktype, proto, canonname, sa = res
             try:
                 if use_proxy:
-                    self.sock = socks.socksocket(af, socktype, proto)
                     self.sock.setproxy(
                         proxy_type, proxy_host, proxy_port, proxy_rdns, proxy_user, proxy_pass,
                     )
