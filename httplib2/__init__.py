@@ -786,11 +786,11 @@ class FileCache(object):
     be running on the same cache.
     """
 
-    def __init__(self, cache, safe=safename):  # use safe=lambda x: md5.new(x).hexdigest() for the old behavior
+    def __init__(self, cache, safe=safename):
         self.cache = cache
         self.safe = safe
         if not os.path.exists(cache):
-            os.makedirs(self.cache)
+            os.makedirs(self.safe)
 
     def get(self, key):
         retval = None
