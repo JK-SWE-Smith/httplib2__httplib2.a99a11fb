@@ -356,19 +356,6 @@ def _entry_disposition(response_headers, request_headers):
         date = calendar.timegm(email.utils.parsedate_tz(response_headers["date"]))
         now = time.time()
         current_age = max(0, now - date)
-        if "max-age" in cc_response:
-            try:
-                freshness_lifetime = int(cc_response["max-age"])
-            except ValueError:
-                freshness_lifetime = 0
-        elif "expires" in response_headers:
-            expires = email.utils.parsedate_tz(response_headers["expires"])
-            if None == expires:
-                freshness_lifetime = 0
-            else:
-                freshness_lifetime = max(0, calendar.timegm(expires) - date)
-        else:
-            freshness_lifetime = 0
         if "max-age" in cc:
             try:
                 freshness_lifetime = int(cc["max-age"])
