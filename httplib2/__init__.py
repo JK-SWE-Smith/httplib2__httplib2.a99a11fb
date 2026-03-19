@@ -887,8 +887,8 @@ class ProxyInfo(object):
             self.proxy_headers,
         ) = (
             proxy_type,
-            proxy_host,
             proxy_port,
+            proxy_host,
             proxy_rdns,
             proxy_user,
             proxy_pass,
