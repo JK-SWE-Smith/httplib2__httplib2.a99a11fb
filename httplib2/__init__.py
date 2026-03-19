@@ -1226,16 +1226,10 @@ class Http(object):
     and more.
     """
 
-    def __init__(
-        self,
-        cache=None,
-        timeout=None,
-        proxy_info=proxy_info_from_environment,
-        ca_certs=None,
-        disable_ssl_certificate_validation=False,
-        tls_maximum_version=None,
-        tls_minimum_version=None,
-    ):
+    def __init__(self, cache=None, timeout=None, proxy_info=
+        proxy_info_from_environment, ca_certs=None,
+        disable_ssl_certificate_validation=False, tls_maximum_version=None,
+        tls_minimum_version=None):
         """If 'cache' is a string then it is used as a directory name for
         a disk cache. Otherwise it must be an object that supports the
         same interface as FileCache.
@@ -1262,51 +1256,27 @@ class Http(object):
         tls_maximum_version / tls_minimum_version require Python 3.7+ /
         OpenSSL 1.1.0g+. A value of "TLSv1_3" requires OpenSSL 1.1.1+.
         """
+        if isinstance(cache, str):
+            self.cache = FileCache(cache)
+        else:
+            self.cache = cache
+        self.timeout = timeout
         self.proxy_info = proxy_info
         self.ca_certs = ca_certs
         self.disable_ssl_certificate_validation = disable_ssl_certificate_validation
         self.tls_maximum_version = tls_maximum_version
         self.tls_minimum_version = tls_minimum_version
-        # Map domain name to an httplib connection
-        self.connections = {}
-        # The location of the cache, for now a directory
-        # where cached responses are held.
-        if cache and isinstance(cache, str):
-            self.cache = FileCache(cache)
-        else:
-            self.cache = cache
-
-        # Name/password
         self.credentials = Credentials()
-
-        # Key/cert
         self.certificates = KeyCerts()
-
-        # authorization objects
         self.authorizations = []
-
-        # If set to False then no redirects are followed, even safe ones.
-        self.follow_redirects = True
-
-        self.redirect_codes = REDIRECT_CODES
-
-        # Which HTTP methods do we apply optimistic concurrency to, i.e.
-        # which methods get an "if-match:" etag header added to them.
-        self.optimistic_concurrency_methods = ["PUT", "PATCH"]
-
-        self.safe_methods = list(SAFE_METHODS)
-
-        # If 'follow_redirects' is True, and this is set to True then
-        # all redirecs are followed, including unsafe ones.
+        self.connections = {}
         self.follow_all_redirects = False
-
+        self.follow_redirects = True
+        self.redirect_codes = REDIRECT_CODES
+        self.safe_methods = SAFE_METHODS
+        self.optimistic_concurrency_methods = set()
         self.ignore_etag = False
-
         self.force_exception_to_status_code = False
-
-        self.timeout = timeout
-
-        # Keep Authorization: headers on a redirect.
         self.forward_authorization_headers = False
 
     def close(self):
