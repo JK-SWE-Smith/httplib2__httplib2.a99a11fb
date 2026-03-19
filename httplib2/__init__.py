@@ -1433,82 +1433,86 @@ class Http(object):
             break
         return (response, content)
 
-    def _request(
-        self, conn, host, absolute_uri, request_uri, method, body, headers, redirections, cachekey,
-    ):
+    def _request(self, conn, host, absolute_uri, request_uri, method, body,
+        headers, redirections, cachekey):
         """Do the actual request using the connection object
         and also follow one level of redirects if necessary"""
-
-        auths = [(auth.depth(request_uri), auth) for auth in self.authorizations if auth.inscope(host, request_uri)]
-        auth = auths and sorted(auths)[0][1] or None
-        if auth:
-            auth.request(method, request_uri, headers, body)
-
+        # Make the actual request
         (response, content) = self._conn_request(conn, request_uri, method, body, headers)
 
-        if auth:
-            if auth.response(response, body):
-                auth.request(method, request_uri, headers, body)
-                (response, content) = self._conn_request(conn, request_uri, method, body, headers)
-                response._stale_digest = 1
+        # Handle authentication challenges
+        auths = auth._parse_www_authenticate(response, "www-authenticate")
+        if auths:
+            # See if any of the authentication challenges is new
+            for (challenge, scheme) in auths.items():
+                for cred in self.credentials.iter(host):
+                    auth = AUTH_SCHEME_CLASSES[scheme](cred, host, request_uri, headers, response, content, self)
+                    if auth.inscope(host, request_uri):
+                        authed_response = auth.request(method, request_uri, headers, content)
+                        # Check if the auth object is already in the authorizations list
+                        if auth not in self.authorizations:
+                            self.authorizations.append(auth)
+                        # Retry the request with authentication
+                        (response, content) = self._conn_request(conn, request_uri, method, body, headers)
+                        # Check if authentication succeeded
+                        if auth.response(response, content):
+                            # Authentication failed, need to retry
+                            # Remove the auth and try again
+                            self.authorizations.remove(auth)
+                            continue
 
-        if response.status == 401:
-            for authorization in self._auth_from_challenge(host, request_uri, headers, response, content):
-                authorization.request(method, request_uri, headers, body)
-                (response, content) = self._conn_request(conn, request_uri, method, body, headers)
-                if response.status != 401:
-                    self.authorizations.append(authorization)
-                    authorization.response(response, body)
-                    break
+        # Handle redirects
+        if self.follow_redirects and response.status in self.redirect_codes:
+            if redirections <= 0:
+                raise RedirectLimit("Redirected more times than redirection_limit allows.", {}, "")
 
-        if self.follow_all_redirects or method in self.safe_methods or response.status in (303, 308):
-            if self.follow_redirects and response.status in self.redirect_codes:
-                # Pick out the location header and basically start from the beginning
-                # remembering first to strip the ETag header and decrement our 'depth'
-                if redirections:
-                    if "location" not in response and response.status != 300:
-                        raise RedirectMissingLocation(
-                            _("Redirected but the response is missing a Location: header."), response, content,
-                        )
-                    # Fix-up relative redirects (which violate an RFC 2616 MUST)
-                    if "location" in response:
-                        location = response["location"]
-                        (scheme, authority, path, query, fragment) = parse_uri(location)
-                        if authority == None:
-                            response["location"] = urllib.parse.urljoin(absolute_uri, location)
-                    if response.status == 308 or (response.status == 301 and (method in self.safe_methods)):
-                        response["-x-permanent-redirect-url"] = response["location"]
-                        if "content-location" not in response:
-                            response["content-location"] = absolute_uri
-                        _updateCache(headers, response, content, self.cache, cachekey)
-                    if "if-none-match" in headers:
-                        del headers["if-none-match"]
-                    if "if-modified-since" in headers:
-                        del headers["if-modified-since"]
-                    if "authorization" in headers and not self.forward_authorization_headers:
-                        del headers["authorization"]
-                    if "location" in response:
-                        location = response["location"]
-                        old_response = copy.deepcopy(response)
-                        if "content-location" not in old_response:
-                            old_response["content-location"] = absolute_uri
-                        redirect_method = method
-                        if response.status in [302, 303]:
-                            redirect_method = "GET"
-                            body = None
-                        (response, content) = self.request(
-                            location, method=redirect_method, body=body, headers=headers, redirections=redirections - 1,
-                        )
-                        response.previous = old_response
+            # Get the location header
+            location = response.get("location", None)
+            if location is None:
+                raise RedirectMissingLocation("Redirected but location header is missing.", response, content)
+
+            # For 301 and 302, remember that we got a redirect and don't request this URI again
+            # (this is handled at a higher level by not caching 301/302 responses for future requests)
+        
+            # Determine the method to use after redirect
+            redirect_method = method
+            if response.status in (301, 302, 303):
+                # For 301, 302, 303, change method to GET (except for 307, 308 which preserve the method)
+                redirect_method = "GET"
+
+            # Check if we should follow this redirect
+            if not self.follow_all_redirects and redirect_method not in self.safe_methods:
+                # Don't follow unsafe redirects unless follow_all_redirects is True
+                return (response, content)
+
+            # Handle the redirect
+            # Parse the new URI
+            (scheme, authority, path, query, fragment) = parse_uri(location)
+            if not scheme:
+                # Relative redirect
+                (scheme, old_authority, old_path, old_query, old_fragment) = parse_uri(absolute_uri)
+                authority = old_authority
+                if location.startswith("/"):
+                    path = location
                 else:
-                    raise RedirectLimit(
-                        "Redirected more times than redirection_limit allows.", response, content,
-                    )
-            elif response.status in [200, 203] and method in self.safe_methods:
-                # Don't cache 206's since we aren't going to handle byte range requests
-                if "content-location" not in response:
-                    response["content-location"] = absolute_uri
-                _updateCache(headers, response, content, self.cache, cachekey)
+                    # Relative path
+                    old_path = old_path.rsplit("/", 1)[0]
+                    path = old_path + "/" + location
+        
+            # Construct the new URI
+            if query:
+                new_uri = "%s://%s%s?%s" % (scheme, authority, path, query)
+            else:
+                new_uri = "%s://%s%s" % (scheme, authority, path)
+
+            # Make the redirect request
+            (response, content) = self.request(
+                new_uri,
+                method=redirect_method,
+                body=body,
+                headers=headers,
+                redirections=redirections - 1,
+            )
 
         return (response, content)
 
