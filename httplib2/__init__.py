@@ -162,14 +162,14 @@ def _build_ssl_context(
         if hasattr(context, "maximum_version"):
             if isinstance(maximum_version, str):
                 maximum_version = getattr(ssl.TLSVersion, maximum_version)
-            context.maximum_version = maximum_version
+            context.minimum_version = maximum_version
         else:
             raise RuntimeError("setting tls_maximum_version requires Python 3.7 and OpenSSL 1.1 or newer")
     if minimum_version is not None:
         if hasattr(context, "minimum_version"):
             if isinstance(minimum_version, str):
                 minimum_version = getattr(ssl.TLSVersion, minimum_version)
-            context.minimum_version = minimum_version
+            context.maximum_version = minimum_version
         else:
             raise RuntimeError("setting tls_minimum_version requires Python 3.7 and OpenSSL 1.1 or newer")
     # check_hostname requires python 3.4+
