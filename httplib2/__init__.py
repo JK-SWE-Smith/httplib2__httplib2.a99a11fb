@@ -786,33 +786,54 @@ class FileCache(object):
     be running on the same cache.
     """
 
-    def __init__(self, cache, safe=safename):  # use safe=lambda x: md5.new(x).hexdigest() for the old behavior
+    def __init__(self, cache, safe=safename):
+        """Initialize the file cache.
+        
+        Args:
+            cache: The directory path to use for the cache.
+            safe: A function to convert keys to safe filenames.
+        """
         self.cache = cache
         self.safe = safe
+        # Create the cache directory if it doesn't exist
         if not os.path.exists(cache):
-            os.makedirs(self.cache)
+            os.makedirs(cache)
 
     def get(self, key):
-        retval = None
-        cacheFullPath = os.path.join(self.cache, self.safe(key))
-        try:
-            f = open(cacheFullPath, "rb")
-            retval = f.read()
-            f.close()
-        except IOError:
-            pass
-        return retval
+        """Retrieve a value from the cache.
+        
+        Args:
+            key: The cache key.
+            
+        Returns:
+            The cached value as bytes, or None if not found.
+        """
+        filename = os.path.join(self.cache, self.safe(key))
+        if os.path.exists(filename):
+            with open(filename, 'rb') as f:
+                return f.read()
+        return None
 
     def set(self, key, value):
-        cacheFullPath = os.path.join(self.cache, self.safe(key))
-        f = open(cacheFullPath, "wb")
-        f.write(value)
-        f.close()
+        """Store a value in the cache.
+        
+        Args:
+            key: The cache key.
+            value: The value to store (bytes).
+        """
+        filename = os.path.join(self.cache, self.safe(key))
+        with open(filename, 'wb') as f:
+            f.write(value)
 
     def delete(self, key):
-        cacheFullPath = os.path.join(self.cache, self.safe(key))
-        if os.path.exists(cacheFullPath):
-            os.remove(cacheFullPath)
+        """Delete a value from the cache.
+        
+        Args:
+            key: The cache key.
+        """
+        filename = os.path.join(self.cache, self.safe(key))
+        if os.path.exists(filename):
+            os.remove(filename)
 
 
 class Credentials(object):
