@@ -622,10 +622,6 @@ class DigestAuthentication(Authentication):
                 return True
         else:
             updated_challenge = auth._parse_authentication_info(response, "authentication-info")
-
-            if "nextnonce" in updated_challenge:
-                self.challenge["nonce"] = updated_challenge["nextnonce"]
-                self.challenge["nc"] = 1
         return False
 
 
