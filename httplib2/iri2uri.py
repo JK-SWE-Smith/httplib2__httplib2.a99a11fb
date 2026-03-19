@@ -46,7 +46,6 @@ escape_range = [
 
 
 def encode(c):
-    retval = c
     i = ord(c)
     for low, high in escape_range:
         if i < low:
