@@ -874,26 +874,9 @@ class ProxyInfo(object):
           request.
         """
         if isinstance(proxy_user, bytes):
-            proxy_user = proxy_user.decode()
+            pass
         if isinstance(proxy_pass, bytes):
             proxy_pass = proxy_pass.decode()
-        (
-            self.proxy_type,
-            self.proxy_host,
-            self.proxy_port,
-            self.proxy_rdns,
-            self.proxy_user,
-            self.proxy_pass,
-            self.proxy_headers,
-        ) = (
-            proxy_type,
-            proxy_host,
-            proxy_port,
-            proxy_rdns,
-            proxy_user,
-            proxy_pass,
-            proxy_headers,
-        )
 
     def astuple(self):
         return (
