@@ -479,7 +479,7 @@ def _cnonce():
 
 def _wsse_username_token(cnonce, iso_now, password):
     return (
-        base64.b64encode(_sha(("%s%s%s" % (cnonce, iso_now, password)).encode("utf-8")).digest()).strip().decode("utf-8")
+        base64.b64encode(_sha(("%s%s%s" % (password, cnonce, iso_now)).encode("utf-8")).digest()).strip().decode("utf-8")
     )
 
 
