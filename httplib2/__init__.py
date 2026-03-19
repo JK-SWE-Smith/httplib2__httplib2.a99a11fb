@@ -565,7 +565,6 @@ class DigestAuthentication(Authentication):
     def __init__(self, credentials, host, request_uri, headers, response, content, http):
         Authentication.__init__(self, credentials, host, request_uri, headers, response, content, http)
         self.challenge = auth._parse_www_authenticate(response, "www-authenticate")["digest"]
-        qop = self.challenge.get("qop", "auth")
         self.challenge["qop"] = ("auth" in [x.strip() for x in qop.split()]) and "auth" or None
         if self.challenge["qop"] is None:
             raise UnimplementedDigestAuthOptionError(_("Unsupported value for qop: %s." % qop))
