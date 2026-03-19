@@ -299,7 +299,7 @@ def _parse_cache_control(headers):
             tuple([x.strip().lower() for x in part.split("=", 1)]) for part in parts if -1 != part.find("=")
         ]
         parts_wo_args = [(name.strip().lower(), 1) for name in parts if -1 == name.find("=")]
-        retval = dict(parts_with_args + parts_wo_args)
+        retval = dict(parts_wo_args + parts_with_args)
     return retval
 
 
