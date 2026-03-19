@@ -429,45 +429,25 @@ def _bind_write_headers(msg):
 
 
 def _updateCache(request_headers, response_headers, content, cache, cachekey):
-    if cachekey:
-        cc = _parse_cache_control(request_headers)
-        cc_response = _parse_cache_control(response_headers)
-        if "no-store" in cc or "no-store" in cc_response:
-            cache.delete(cachekey)
-        else:
-            info = email.message.Message()
-            for key, value in response_headers.items():
-                if key not in ["status", "content-encoding", "transfer-encoding"]:
-                    info[key] = value
-
-            # Add annotations to the cache to indicate what headers
-            # are variant for this request.
-            vary = response_headers.get("vary", None)
-            if vary:
-                vary_headers = vary.lower().replace(" ", "").split(",")
-                for header in vary_headers:
-                    key = "-varied-%s" % header
-                    try:
-                        info[key] = request_headers[header]
-                    except KeyError:
-                        pass
-
-            status = response_headers.status
-            if status == 304:
-                status = 200
-
-            status_header = "status: %d\r\n" % status
-
-            try:
-                header_str = info.as_string()
-            except UnicodeEncodeError:
-                setattr(info, "_write_headers", _bind_write_headers(info))
-                header_str = info.as_string()
-
-            header_str = re.sub("\r(?!\n)|(?<!\r)\n", "\r\n", header_str)
-            text = b"".join([status_header.encode("utf-8"), header_str.encode("utf-8"), content])
-
-            cache.set(cachekey, text)
+    """TODO: Implement this function"""
+    if cachekey is None or cache is None:
+        return
+    
+    # Get end-to-end headers (filter out hop-by-hop headers)
+    response_headers = _normalize_headers(response_headers)
+    end2end = _get_end2end_headers(response_headers)
+    headers = email.message.Message()
+    for key in end2end:
+        headers[key] = response_headers[key]
+    
+    # Serialize headers to bytes
+    fp = io.BytesIO()
+    gen = email.generator.BytesGenerator(fp)
+    gen.flatten(headers)
+    header_bytes = fp.getvalue()
+    
+    # Store in cache: headers + separator + content
+    cache.set(cachekey, header_bytes + b"\r\n\r\n" + content)
 
 
 def _cnonce():
