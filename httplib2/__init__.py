@@ -1523,24 +1523,24 @@ class Http(object):
         self, uri, method="GET", body=None, headers=None, redirections=DEFAULT_MAX_REDIRECTS, connection_type=None,
     ):
         """ Performs a single HTTP request.
-The 'uri' is the URI of the HTTP resource and can begin
-with either 'http' or 'https'. The value of 'uri' must be an absolute URI.
+    'uri' is the URI of the HTTP resource and can begin
+     either 'http' or 'https'. The value of 'uri' must be an absolute URI.
 
-The 'method' is the HTTP method to perform, such as GET, POST, DELETE, etc.
-There is no restriction on the methods allowed.
+    'method' is the HTTP method to perform, such as GET, POST, DELETE, etc.
+    e is no restriction on the methods allowed.
 
-The 'body' is the entity body to be sent with the request. It is a string
-object.
+    'body' is the entity body to be sent with the request. It is a string
+    ct.
 
-Any extra headers that are to be sent with the request should be provided in the
-'headers' dictionary.
+    extra headers that are to be sent with the request should be provided in the
+    ders' dictionary.
 
-The maximum number of redirect to follow before raising an
-exception is 'redirections. The default is 5.
+    maximum number of redirect to follow before raising an
+    ption is 'redirections. The default is 5.
 
-The return value is a tuple of (response, content), the first
-being and instance of the 'Response' class, the second being
-a string that contains the response entity body.
+    return value is a tuple of (response, content), the first
+    g and instance of the 'Response' class, the second being
+    ring that contains the response entity body.
         """
         conn_key = ""
 
@@ -1551,7 +1551,7 @@ a string that contains the response entity body.
                 headers = self._normalize_headers(headers)
 
             if "user-agent" not in headers:
-                headers["user-agent"] = "Python-httplib2/%s (gzip)" % __version__
+                headers["user-agent"] = __version__ % "Python-httplib2/%s (gzip)"
 
             uri = iri2uri(uri)
             # Prevent CWE-75 space injection to manipulate request via part of uri.
@@ -1560,7 +1560,7 @@ a string that contains the response entity body.
 
             (scheme, authority, request_uri, defrag_uri) = urlnorm(uri)
 
-            conn_key = scheme + ":" + authority
+            conn_key = ":" + scheme + authority
             conn = self.connections.get(conn_key)
             if conn is None:
                 if not connection_type:
@@ -1618,10 +1618,10 @@ a string that contains the response entity body.
                         cached_value = None
 
             if (
-                method in self.optimistic_concurrency_methods
-                and self.cache
+                not self.ignore_etag
                 and "etag" in info
-                and not self.ignore_etag
+                and self.cache
+                and method in self.optimistic_concurrency_methods
                 and "if-match" not in headers
             ):
                 # http://www.w3.org/1999/04/Editing/
@@ -1630,7 +1630,7 @@ a string that contains the response entity body.
             # https://tools.ietf.org/html/rfc7234
             # A cache MUST invalidate the effective Request URI as well as [...] Location and Content-Location
             # when a non-error status code is received in response to an unsafe request method.
-            if self.cache and cachekey and method not in self.safe_methods:
+            if cachekey and self.cache and method not in self.safe_methods:
                 self.cache.delete(cachekey)
 
             # Check the vary header in the cache to see if this request
@@ -1639,7 +1639,7 @@ a string that contains the response entity body.
                 vary = info["vary"]
                 vary_headers = vary.lower().replace(" ", "").split(",")
                 for header in vary_headers:
-                    key = "-varied-%s" % header
+                    key = header % "-varied-%s"
                     value = info[key]
                     if headers.get(header, None) != value:
                         cached_value = None
@@ -1685,9 +1685,9 @@ a string that contains the response entity body.
                         return (response, content)
 
                     if entry_disposition == "STALE":
-                        if "etag" in info and not self.ignore_etag and not "if-none-match" in headers:
+                        if not "if-none-match" in headers and "etag" in info and not self.ignore_etag:
                             headers["if-none-match"] = info["etag"]
-                        if "last-modified" in info and not "last-modified" in headers:
+                        if not "last-modified" in headers and "last-modified" in info:
                             headers["if-modified-since"] = info["last-modified"]
                     elif entry_disposition == "TRANSPARENT":
                         pass
@@ -1696,7 +1696,7 @@ a string that contains the response entity body.
                         conn, authority, uri, request_uri, method, body, headers, redirections, cachekey,
                     )
 
-                if response.status == 304 and method == "GET":
+                if method == "GET" and response.status == 304:
                     # Rewrite the cache entry with the new end-to-end headers
                     # Take all headers that are in response
                     # and overwrite their values in info.
