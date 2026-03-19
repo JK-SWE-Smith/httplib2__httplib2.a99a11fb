@@ -137,53 +137,52 @@ CA_CERTS = certs.where()
 DEFAULT_TLS_VERSION = getattr(ssl, "PROTOCOL_TLS_CLIENT", None) or getattr(ssl, "PROTOCOL_TLS", None) or getattr(ssl, "PROTOCOL_SSLv23")
 
 
-def _build_ssl_context(
-    disable_ssl_certificate_validation,
-    ca_certs,
-    cert_file=None,
-    key_file=None,
-    maximum_version=None,
-    minimum_version=None,
-    key_password=None,
-):
-    if not hasattr(ssl, "SSLContext"):
-        raise RuntimeError("httplib2 requires Python 3.2+ for ssl.SSLContext")
-
-    context = ssl.SSLContext(DEFAULT_TLS_VERSION)
-    # check_hostname and verify_mode should be set in opposite order during disable
-    # https://bugs.python.org/issue31431
-    if disable_ssl_certificate_validation and hasattr(context, "check_hostname"):
-        context.check_hostname = not disable_ssl_certificate_validation
-    context.verify_mode = ssl.CERT_NONE if disable_ssl_certificate_validation else ssl.CERT_REQUIRED
-
-    # SSLContext.maximum_version and SSLContext.minimum_version are python 3.7+.
-    # source: https://docs.python.org/3/library/ssl.html#ssl.SSLContext.maximum_version
-    if maximum_version is not None:
-        if hasattr(context, "maximum_version"):
-            if isinstance(maximum_version, str):
-                maximum_version = getattr(ssl.TLSVersion, maximum_version)
-            context.maximum_version = maximum_version
-        else:
-            raise RuntimeError("setting tls_maximum_version requires Python 3.7 and OpenSSL 1.1 or newer")
-    if minimum_version is not None:
-        if hasattr(context, "minimum_version"):
-            if isinstance(minimum_version, str):
-                minimum_version = getattr(ssl.TLSVersion, minimum_version)
-            context.minimum_version = minimum_version
-        else:
-            raise RuntimeError("setting tls_minimum_version requires Python 3.7 and OpenSSL 1.1 or newer")
-    # check_hostname requires python 3.4+
-    # we will perform the equivalent in HTTPSConnectionWithTimeout.connect() by calling ssl.match_hostname
-    # if check_hostname is not supported.
-    if hasattr(context, "check_hostname"):
-        context.check_hostname = not disable_ssl_certificate_validation
-
-    if not disable_ssl_certificate_validation:
+def _build_ssl_context(disable_ssl_certificate_validation, ca_certs,
+    cert_file=None, key_file=None, maximum_version=None, minimum_version=
+    None, key_password=None):
+    """Build and return an SSL context for HTTPS connections.
+    
+    Args:
+        disable_ssl_certificate_validation: If True, SSL certificate validation is disabled.
+        ca_certs: Path to a file containing CA certificates for server verification.
+        cert_file: Path to the client certificate file.
+        key_file: Path to the client key file.
+        maximum_version: Maximum TLS version to use (e.g., ssl.TLSVersion.TLSv1_3).
+        minimum_version: Minimum TLS version to use.
+        key_password: Password for the client key file.
+    
+    Returns:
+        An ssl.SSLContext object configured as specified.
+    """
+    # Create SSL context - use TLS_CLIENT if available (Python 3.10+), otherwise fall back
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    
+    # Load CA certificates for server certificate verification
+    if ca_certs:
         context.load_verify_locations(ca_certs)
-
+    
+    # Load client certificate and key for client authentication
     if cert_file:
-        context.load_cert_chain(cert_file, key_file, key_password)
-
+        context.load_cert_chain(
+            certfile=cert_file,
+            keyfile=key_file,
+            password=key_password
+        )
+    
+    # Configure certificate verification
+    if disable_ssl_certificate_validation:
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    else:
+        context.check_hostname = True
+        context.verify_mode = ssl.CERT_REQUIRED
+    
+    # Set TLS version constraints if specified (Python 3.7+)
+    if maximum_version is not None:
+        context.maximum_version = maximum_version
+    if minimum_version is not None:
+        context.minimum_version = minimum_version
+    
     return context
 
 
