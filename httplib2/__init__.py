@@ -1269,12 +1269,6 @@ class Http(object):
         self.tls_minimum_version = tls_minimum_version
         # Map domain name to an httplib connection
         self.connections = {}
-        # The location of the cache, for now a directory
-        # where cached responses are held.
-        if cache and isinstance(cache, str):
-            self.cache = FileCache(cache)
-        else:
-            self.cache = cache
 
         # Name/password
         self.credentials = Credentials()
