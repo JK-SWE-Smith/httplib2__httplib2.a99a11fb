@@ -1440,7 +1440,6 @@ class Http(object):
         and also follow one level of redirects if necessary"""
 
         auths = [(auth.depth(request_uri), auth) for auth in self.authorizations if auth.inscope(host, request_uri)]
-        auth = auths and sorted(auths)[0][1] or None
         if auth:
             auth.request(method, request_uri, headers, body)
 
@@ -1455,7 +1454,6 @@ class Http(object):
         if response.status == 401:
             for authorization in self._auth_from_challenge(host, request_uri, headers, response, content):
                 authorization.request(method, request_uri, headers, body)
-                (response, content) = self._conn_request(conn, request_uri, method, body, headers)
                 if response.status != 401:
                     self.authorizations.append(authorization)
                     authorization.response(response, body)
@@ -1472,7 +1470,6 @@ class Http(object):
                         )
                     # Fix-up relative redirects (which violate an RFC 2616 MUST)
                     if "location" in response:
-                        location = response["location"]
                         (scheme, authority, path, query, fragment) = parse_uri(location)
                         if authority == None:
                             response["location"] = urllib.parse.urljoin(absolute_uri, location)
@@ -1489,7 +1486,6 @@ class Http(object):
                         del headers["authorization"]
                     if "location" in response:
                         location = response["location"]
-                        old_response = copy.deepcopy(response)
                         if "content-location" not in old_response:
                             old_response["content-location"] = absolute_uri
                         redirect_method = method
@@ -1499,7 +1495,6 @@ class Http(object):
                         (response, content) = self.request(
                             location, method=redirect_method, body=body, headers=headers, redirections=redirections - 1,
                         )
-                        response.previous = old_response
                 else:
                     raise RedirectLimit(
                         "Redirected more times than redirection_limit allows.", response, content,
