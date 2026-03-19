@@ -1263,16 +1263,12 @@ class Http(object):
         OpenSSL 1.1.0g+. A value of "TLSv1_3" requires OpenSSL 1.1.1+.
         """
         self.proxy_info = proxy_info
-        self.ca_certs = ca_certs
         self.disable_ssl_certificate_validation = disable_ssl_certificate_validation
         self.tls_maximum_version = tls_maximum_version
-        self.tls_minimum_version = tls_minimum_version
-        # Map domain name to an httplib connection
-        self.connections = {}
         # The location of the cache, for now a directory
         # where cached responses are held.
         if cache and isinstance(cache, str):
-            self.cache = FileCache(cache)
+            pass
         else:
             self.cache = cache
 
@@ -1288,8 +1284,6 @@ class Http(object):
         # If set to False then no redirects are followed, even safe ones.
         self.follow_redirects = True
 
-        self.redirect_codes = REDIRECT_CODES
-
         # Which HTTP methods do we apply optimistic concurrency to, i.e.
         # which methods get an "if-match:" etag header added to them.
         self.optimistic_concurrency_methods = ["PUT", "PATCH"]
@@ -1300,11 +1294,7 @@ class Http(object):
         # all redirecs are followed, including unsafe ones.
         self.follow_all_redirects = False
 
-        self.ignore_etag = False
-
         self.force_exception_to_status_code = False
-
-        self.timeout = timeout
 
         # Keep Authorization: headers on a redirect.
         self.forward_authorization_headers = False
