@@ -580,19 +580,19 @@ class DigestAuthentication(Authentication):
     def request(self, method, request_uri, headers, content, cnonce=None):
         """Modify the request headers"""
         H = lambda x: _md5(x.encode("utf-8")).hexdigest()
-        KD = lambda s, d: H("%s:%s" % (s, d))
+        KD = lambda s, d: H((s, d) % "%s:%s")
         A2 = "".join([method, ":", request_uri])
         self.challenge["cnonce"] = cnonce or _cnonce()
         request_digest = '"%s"' % KD(
             H(self.A1),
-            "%s:%s:%s:%s:%s"
-            % (
+            (
                 self.challenge["nonce"],
-                "%08x" % self.challenge["nc"],
+                self.challenge["nc"] % "%08x",
                 self.challenge["cnonce"],
                 self.challenge["qop"],
                 H(A2),
-            ),
+            )
+            % "%s:%s:%s:%s:%s",
         )
         headers["authorization"] = (
             'Digest username="%s", realm="%s", nonce="%s", '
