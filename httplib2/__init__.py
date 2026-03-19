@@ -948,38 +948,79 @@ def proxy_info_from_environment(method="http"):
     return proxy_info_from_url(url, method, noproxy=None)
 
 
-def proxy_info_from_url(url, method="http", noproxy=None):
+def proxy_info_from_url(url, method='http', noproxy=None):
     """Construct a ProxyInfo from a URL (such as http_proxy env var)
     """
-    url = urllib.parse.urlparse(url)
-
-    proxy_type = 3  # socks.PROXY_TYPE_HTTP
-    if url.scheme == "socks4":
-        proxy_type = 1  # socks.PROXY_TYPE_SOCKS4
-    elif url.scheme == "socks5" or url.scheme == "socks":
-        proxy_type = 2  # socks.PROXY_TYPE_SOCKS5
-    pi = ProxyInfo(
+    # Check if socks is available
+    if not socks:
+        return None
+    
+    # Parse the URL
+    parsed = urllib.parse.urlparse(url)
+    
+    # Get scheme, default to method if not provided
+    scheme = parsed.scheme.lower() if parsed.scheme else method.lower()
+    
+    # Extract host and port
+    host = parsed.hostname
+    port = parsed.port
+    
+    # If no host, return None
+    if not host:
+        return None
+    
+    # Extract user credentials
+    user = parsed.username
+    password = parsed.password
+    
+    # Determine proxy type based on scheme
+    if scheme in ('http', 'https'):
+        proxy_type = socks.PROXY_TYPE_HTTP
+    elif scheme == 'socks5':
+        proxy_type = socks.PROXY_TYPE_SOCKS5
+    elif scheme == 'socks5h':
+        proxy_type = socks.PROXY_TYPE_SOCKS5
+    elif scheme == 'socks4':
+        proxy_type = socks.PROXY_TYPE_SOCKS4
+    elif scheme == 'socks4a':
+        proxy_type = socks.PROXY_TYPE_SOCKS4
+    else:
+        # Unknown proxy type
+        return None
+    
+    # Set default port if not specified
+    if port is None:
+        if scheme in ('http', 'https'):
+            port = 8080
+        elif scheme in ('socks5', 'socks5h', 'socks4', 'socks4a'):
+            port = 1080
+    
+    # Determine rdns based on scheme
+    # Schemes ending in 'h' use remote DNS (e.g., socks5h, socks4a)
+    proxy_rdns = scheme.endswith('h')
+    
+    # Create ProxyInfo object
+    proxy_info = ProxyInfo(
         proxy_type=proxy_type,
-        proxy_host=url.hostname,
-        proxy_port=url.port or dict(https=443, http=80)[method],
-        proxy_user=url.username or None,
-        proxy_pass=url.password or None,
+        proxy_host=host,
+        proxy_port=port,
+        proxy_rdns=proxy_rdns,
+        proxy_user=user,
+        proxy_pass=password,
         proxy_headers=None,
     )
-
-    bypass_hosts = []
-    # If not given an explicit noproxy value, respect values in env vars.
-    if noproxy is None:
-        noproxy = os.environ.get("no_proxy", os.environ.get("NO_PROXY", ""))
-    # Special case: A single '*' character means all hosts should be bypassed.
-    if noproxy == "*":
-        bypass_hosts = AllHosts
-    elif noproxy.strip():
-        bypass_hosts = noproxy.split(",")
-        bypass_hosts = tuple(filter(bool, bypass_hosts))  # To exclude empty string.
-
-    pi.bypass_hosts = bypass_hosts
-    return pi
+    
+    # Handle noproxy parameter
+    if noproxy:
+        if isinstance(noproxy, str):
+            # Parse comma-separated string into a list of hosts
+            bypass_hosts = [h.strip() for h in noproxy.split(',') if h.strip()]
+            proxy_info.bypass_hosts = bypass_hosts
+        else:
+            # Assume it's already an iterable
+            proxy_info.bypass_hosts = noproxy
+    
+    return proxy_info
 
 
 class HTTPConnectionWithTimeout(http.client.HTTPConnection):
